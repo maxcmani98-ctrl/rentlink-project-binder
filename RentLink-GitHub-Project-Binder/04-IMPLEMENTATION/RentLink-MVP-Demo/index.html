@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rent Link</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm working tool for a small landlord, clear and trustworthy, like a well-kept ledger.
+   IDEA: the property's rent book and front desk in one: every unit is a line, every action leaves a receipt.
+   PICTURE: the live app itself; the resident sees one large balance figure, the manager a rent sheet.
+   COLOUR and TYPE: white ground, ink #121212, red #e3120b accent, slate #2e6f8e support, pale #e3ecf0 panels; Source Serif 4 figures + Inter.
+   LAYOUT: brand bar with demo clock and role switch, tab row, then one column of panels up to 1240px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#eef2f4);--mute:light-dark(#5b6670,#9fb0ba);
+--panel:light-dark(#e3ecf0,#18252c);--card:light-dark(#ffffff,#132027);--line:light-dark(#d3dde2,#2a3a43);
+--red:light-dark(#e3120b,#ff5a4f);--slate:light-dark(#2e6f8e,#6fb3d3);--slate-ink:light-dark(#ffffff,#0b1418);
+--ok:light-dark(#1d7a46,#5fd08f);--warn:light-dark(#9a5b00,#f2b450);
+--okbg:light-dark(#e3f4ea,#16322a);--warnbg:light-dark(#fbefd9,#3a2c12);--redbg:light-dark(#fde5e3,#3d1a19);--slatebg:light-dark(#e1eef5,#1a3240)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;line-height:1.1;margin:0;text-wrap:balance;font-weight:700}
+h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:20px}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header.top{background:var(--ink);color:var(--bg)}
+.topin{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding-block:14px}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand .tab{background:var(--red);color:#fff;font-weight:700;padding:4px 9px;font-size:14px}
+.brand h1{font-size:24px;color:var(--bg)}
+.brand small{color:light-dark(#b9c3c9,#5b6670);font-size:13px;display:block}
+.clock{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.clock .d{font-weight:600;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid light-dark(#3a4248,#c9d3d8);border-radius:8px;overflow:hidden}
+.seg button{background:none;border:0;padding:9px 14px;min-height:44px;cursor:pointer;color:var(--bg)}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:600}
+.who{display:flex;gap:8px;align-items:center}
+.who select{background:var(--bg);color:var(--ink);border:0;border-radius:8px;padding:9px 10px;min-height:44px;font-size:16px;max-width:260px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;white-space:nowrap}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.sl{background:var(--slate);border-color:var(--slate);color:var(--slate-ink)}
+.btn.ghost{background:none;border-color:light-dark(#3a4248,#c9d3d8);color:var(--bg)}
+.btn.sm{min-height:36px;padding:5px 11px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+nav.tabs{border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto}
+nav.tabs button{flex:none;background:none;border:0;border-bottom:3px solid transparent;padding:12px 12px 9px;min-height:48px;cursor:pointer;color:var(--mute);font-weight:600}
+nav.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
+.badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;line-height:20px;text-align:center;margin-left:4px}
+main{padding-block:24px 60px}
+.note{font-size:13px;color:var(--mute)}
+.banner{background:var(--warnbg);color:var(--ink);padding:10px 14px;border-radius:8px;margin-bottom:16px;font-size:14px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.panel{background:var(--panel);border-radius:12px;padding:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.kpi .v{font-family:"Source Serif 4",Georgia,serif;font-size:clamp(28px,4vw,38px);font-weight:700;line-height:1.1;white-space:nowrap}
+.kpi .l{color:var(--mute);font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:stretch}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.big{font-family:"Source Serif 4",Georgia,serif;font-size:clamp(48px,9vw,84px);font-weight:700;line-height:1;white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sp{justify-content:space-between}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.p-ok{background:var(--okbg);color:var(--ok)}.p-warn{background:var(--warnbg);color:var(--warn)}.p-red{background:var(--redbg);color:var(--red)}.p-sl{background:var(--slatebg);color:var(--slate)}.p-mute{background:var(--panel);color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.list{display:grid;gap:10px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.item h4{margin:0 0 4px;font-size:16px}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+.f{margin-bottom:14px}
+input[type=text],input[type=number],input[type=search],input[type=tel],select.in,textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);min-height:44px}
+textarea{min-height:96px;resize:vertical}
+.chat{display:grid;gap:8px;max-height:420px;overflow-y:auto;padding:4px}
+.msg{max-width:80%;padding:9px 13px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.msg.me{margin-left:auto;background:var(--slate);color:var(--slate-ink);border-color:var(--slate)}
+.msg.sys{background:var(--warnbg);border-color:transparent}
+.msg .t{font-size:12px;opacity:.75;margin-top:2px}
+.inbox{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:16px}
+@media(max-width:760px){.inbox{grid-template-columns:minmax(0,1fr)}}
+.th{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;margin-bottom:8px}
+.th[aria-current=true]{border-color:var(--slate);box-shadow:inset 3px 0 0 var(--slate)}
+.suggest{background:var(--slatebg);border-radius:10px;padding:12px 14px;margin:10px 0}
+dialog{border:0;border-radius:14px;padding:0;max-width:min(560px,94vw);width:100%;background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,20,25,.55)}
+.dlg{padding:22px}
+.receipt{border:2px dashed var(--line);border-radius:10px;padding:18px;font-variant-numeric:tabular-nums}
+.receipt .r{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;transition:transform .25s;z-index:50;max-width:92vw}
+#toast.on{transform:translateX(-50%) translateY(0)}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+.empty{color:var(--mute);padding:18px;text-align:center;background:var(--card);border:1px dashed var(--line);border-radius:10px}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar>i{display:block;height:100%;background:var(--ok)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}
+.seg button{padding:9px 10px}.brand{width:100%}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top"><div class="wrap topin">
+  <div class="brand"><span class="tab">RL</span><div><h1>Rent Link</h1><small id="propName">Maple Court Apartments · sample property</small></div></div>
+  <div class="clock"><span class="note" style="color:inherit;opacity:.7">Demo date</span><span class="d" id="today">…</span><button class="btn ghost sm" id="nextDay" title="Runs the daily automation: settles payments, posts late fees, sends reminders">Next day ▸</button></div>
+  <div class="seg" role="group" aria-label="View as">
+    <button data-role="resident" aria-pressed="true">Resident</button><button data-role="manager" aria-pressed="false">Manager</button><button data-role="worker" aria-pressed="false">Maintenance</button>
+  </div>
+  <div class="who"><select id="whoSel" aria-label="Signed in as"></select></div>
+</div></header>
+<nav class="tabs" aria-label="Sections"><div class="wrap" id="tabs" role="tablist"></div></nav>
+<main><div class="wrap">
+  <div id="store" class="banner" hidden></div>
+  <div id="view"><p class="note">Loading Rent Link…</p></div>
+  <p class="note" style="margin-top:40px">Demo build for coursework. All residents, workers and amounts are made-up sample data. Payments are simulated: no card or bank details are collected and no money moves.</p>
+</div></main>
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const uid=p=>p+Date.now().toString(36).slice(-5)+Math.random().toString(36).slice(2,5);
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
+const nice=s=>pd(s).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+const short=s=>pd(s).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const period=s=>s.slice(0,7);
+const periodName=p=>pd(p+'-01').toLocaleDateString('en-US',{month:'long',year:'numeric'});
+const nowT=()=>new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2800)};
+const CATS=['Plumbing','Electrical','Heating & cooling','Appliance','Pest control','General repair'];
+const KEYS=['meta','units','charges','payments','requests','threads','workers','log'];
+
+/* ---------- sample data (generated) ---------- */
+function seed(){
+  const names=['Jordan Reyes','Priya Natarajan','Marcus Bell','Elena Sokolova','Tyrone Mitchell','Hannah Cho','Diego Alvarez','Grace Okafor','Liam Byrne','Fatima Haddad','Noah Whitaker','Aaliyah Brooks','Samuel Kim','Isabel Ferreira','Ethan Novak','Mei Lin','Owen Gallagher','Zara Hussain','Caleb Turner','Lucia Romero'];
+  const ids=['A101','A102','A103','A104','A105','A201','A202','A203','A204','A205','B101','B102','B103','B104','B105','B201','B202','B203','B204','B205'];
+  const rents=[1150,1095,1150,1195,1250,1175,1150,1225,1195,1295,1125,1150,1175,1195,1350,1195,1225,1250,1295,1395];
+  const S={meta:{today:'2026-11-30',lateFee:50,graceDay:5,property:'Maple Court Apartments',autoEmergency:true},units:[],charges:[],payments:[],requests:[],threads:[],workers:[],log:[]};
+  ids.forEach((id,i)=>S.units.push({id,bldg:id[0],resident:names[i],rent:rents[i],phone:'(555) 01'+String(10+i)+'-'+String(2000+i*37).slice(-4),email:names[i].toLowerCase().replace(/[^a-z]+/g,'.')+'@example.com',lease:'2026-08-01'}));
+  S.workers=[
+    {id:'w1',name:'Luis Ortega',company:'In-house',trades:['Plumbing'],areas:['A','B'],phone:'(555) 014-7701',email:'luis@example.com',onCall:true},
+    {id:'w2',name:'Dana Whitfield',company:'Whitfield Electric',trades:['Electrical'],areas:['A','B'],phone:'(555) 014-7702',email:'dana@example.com',onCall:false},
+    {id:'w3',name:'Sam Patel',company:'CoolAir HVAC',trades:['Heating & cooling'],areas:['A','B'],phone:'(555) 014-7703',email:'sam@example.com',onCall:true},
+    {id:'w4',name:'Rosa Jimenez',company:'In-house',trades:['General repair','Appliance'],areas:['A'],phone:'(555) 014-7704',email:'rosa@example.com',onCall:false},
+    {id:'w5',name:'Theo Brooks',company:'In-house',trades:['General repair','Appliance'],areas:['B'],phone:'(555) 014-7705',email:'theo@example.com',onCall:false},
+    {id:'w6',name:'Bright Pest Co.',company:'Vendor',trades:['Pest control'],areas:['A','B'],phone:'(555) 014-7706',email:'service@example.com',onCall:false}];
+  // Oct + Nov history, all paid; A107-like late payer: A203 paid November late with fee
+  for(const p of ['2026-10','2026-11'])S.units.forEach(u=>{
+    S.charges.push({id:uid('c'),unit:u.id,date:p+'-01',type:'Rent',amount:u.rent,period:p});
+    const late=(p==='2026-11'&&u.id==='A203');
+    if(late)S.charges.push({id:uid('c'),unit:u.id,date:p+'-06',type:'Late fee',amount:50,period:p});
+    S.payments.push({id:uid('p'),unit:u.id,date:p+(late?'-09':'-0'+(1+(u.rent%4))),amount:u.rent+(late?50:0),method:'Bank transfer (simulated)',status:'settled',receipt:rc(p+(late?'-09':'-02'))});
+  });
+  S.threads=[
+    {id:'t1',unit:'A202',subject:'Parking spot for guest',status:'Open',unreadMgr:true,unreadRes:false,msgs:[{from:'resident',text:'Hi, my parents are visiting Dec 12 to 15. Is there a guest spot they can use?',d:'2026-11-29',t:'6:42 PM'}]},
+    {id:'t2',unit:'B103',subject:'Package left at wrong door',status:'Open',unreadMgr:true,unreadRes:false,msgs:[{from:'resident',text:'A package for B103 was left at B105 twice this week. Can you post a note for the carrier?',d:'2026-11-30',t:'9:15 AM'}]},
+    {id:'t3',unit:'A104',subject:'Lease renewal question',status:'Closed',unreadMgr:false,unreadRes:false,msgs:[{from:'resident',text:'When do I need to tell you if I am renewing?',d:'2026-11-20',t:'11:02 AM'},{from:'manager',text:'60 days before your lease end. We will send you the renewal offer in May.',d:'2026-11-20',t:'2:30 PM'}]}];
+  S.requests=[
+    {id:'r1',unit:'B202',cat:'Plumbing',title:'Kitchen sink draining slowly',desc:'Water sits in the left basin for about 10 minutes.',priority:'Normal',status:'Completed',created:'2026-11-18',suggested:'w1',assigned:'w1',cost:85,notes:[{d:'2026-11-19',by:'Luis Ortega',text:'Cleared P-trap, replaced washer. Draining normally.'}]},
+    {id:'r2',unit:'A201',cat:'Heating & cooling',title:'Bedroom radiator cold',desc:'Radiator in the back bedroom stays cold even with heat at 72.',priority:'High',status:'In progress',created:'2026-11-27',suggested:'w3',assigned:'w3',cost:0,notes:[{d:'2026-11-28',by:'Sam Patel',text:'Bled radiator, ordered a new valve. Back on the 2nd.'}]},
+    {id:'r3',unit:'B104',cat:'Appliance',title:'Dishwasher not starting',desc:'Lights come on but it never starts the cycle.',priority:'Normal',status:'Assigned',created:'2026-11-29',suggested:'w5',assigned:'w5',cost:0,notes:[]}];
+  const plan={1:['A101','A102','A105','A201','A203','B101','B102','B105'],2:['A202','A205','B201'],3:['B103','B202'],4:[],5:['B203']};
+  for(let d=1;d<=5;d++){
+    advance(S,true);
+    (plan[d]||[]).forEach(id=>{const u=S.units.find(x=>x.id===id);pay(S,u.id,u.rent,'Bank transfer (simulated)')});
+    if(d===4)pay(S,'B104',600,'Bank transfer (simulated)');
+    if(d===3)newRequest(S,{unit:'A103',cat:'Electrical',title:'Bathroom outlet not working',desc:'GFCI outlet by the sink has no power; reset button does nothing.',priority:'Normal'});
+    if(d===5)newRequest(S,{unit:'B204',cat:'Pest control',title:'Ants in kitchen',desc:'Trail of small ants along the counter by the window.',priority:'Normal'});
+  }
+  S.threads.forEach(t=>{if(t.id!=='t3'&&!t.reminder)t.unreadMgr=true});
+  return S;
+}
+function rc(d){return 'RL-'+d.replace(/-/g,'')+'-'+Math.random().toString(36).slice(2,6).toUpperCase()}
+
+/* ---------- business rules ---------- */
+const unitCharges=(S,u)=>S.charges.filter(c=>c.unit===u);
+const unitPays=(S,u)=>S.payments.filter(p=>p.unit===u&&(p.status==='settled'||p.status==='pending'));
+const sum=a=>a.reduce((s,x)=>s+x.amount,0);
+const balance=(S,u)=>Math.round((sum(unitCharges(S,u))-sum(unitPays(S,u)))*100)/100;
+function status(S,u){
+  const b=balance(S,u),pend=S.payments.some(p=>p.unit===u&&p.status==='pending');
+  const day=pd(S.meta.today).getDate();
+  if(b<=0)return pend?{t:'Paid · pending',c:'p-sl'}:{t:'Paid',c:'p-ok'};
+  const paidThis=sum(S.payments.filter(p=>p.unit===u&&period(p.date)===period(S.meta.today)&&p.status!=='failed'&&p.status!=='reversed'));
+  if(day>S.meta.graceDay)return{t:paidThis>0?'Partial · late':'Late',c:'p-red'};
+  return{t:paidThis>0?'Partial':'Due',c:'p-warn'};
+}
+function log(S,text){S.log.unshift({d:S.meta.today,t:nowT(),text});if(S.log.length>300)S.log.length=300}
+function thread(S,unit,subject,from){let t=S.threads.find(x=>x.unit===unit&&x.reminder);if(!t){t={id:uid('t'),unit,subject,status:'Open',reminder:true,unreadMgr:false,unreadRes:true,msgs:[]};S.threads.unshift(t)}return t}
+function sysMsg(S,unit,text){const t=thread(S,unit,'Rent reminders');t.msgs.push({from:'system',text,d:S.meta.today,t:nowT()});t.unreadRes=true;t.status='Open'}
+function pay(S,unit,amount,method,settled){
+  const p={id:uid('p'),unit,date:S.meta.today,amount:Math.round(amount*100)/100,method,status:settled?'settled':'pending',receipt:rc(S.meta.today)};
+  S.payments.push(p);log(S,`Payment ${p.receipt} of ${money(p.amount)} recorded for ${unit} (${settled?'settled':'pending'}).`);return p;
+}
+function suggest(S,unit,cat){
+  const b=unit[0],open=w=>S.requests.filter(r=>r.assigned===w.id&&r.status!=='Completed').length;
+  let c=S.workers.filter(w=>w.trades.includes(cat)&&w.areas.includes(b));
+  if(!c.length)c=S.workers.filter(w=>w.trades.includes(cat));
+  if(!c.length)c=S.workers.filter(w=>w.trades.includes('General repair')&&w.areas.includes(b));
+  c.sort((x,y)=>open(x)-open(y));
+  const w=c[0];return w?{id:w.id,why:`${w.trades.join(' and ')} · covers Building ${b} · ${open(w)} open job${open(w)===1?'':'s'}`}:null;
+}
+function newRequest(S,o){
+  const s=suggest(S,o.unit,o.cat);
+  const r={id:uid('r'),unit:o.unit,cat:o.cat,title:o.title,desc:o.desc,priority:o.priority,photo:o.photo||'',status:'New',created:S.meta.today,suggested:s?.id||'',assigned:'',cost:0,notes:[]};
+  if(o.priority==='Emergency'&&S.meta.autoEmergency&&s){r.assigned=s.id;r.status='Assigned';log(S,`Emergency request from ${o.unit} auto-assigned to ${wName(S,s.id)} and on-call alert sent (simulated).`)}
+  else log(S,`New ${o.cat.toLowerCase()} request from ${o.unit}; suggested worker: ${s?wName(S,s.id):'none found'}`);
+  S.requests.unshift(r);return r;
+}
+const wName=(S,id)=>S.workers.find(w=>w.id===id)?.name||'Unassigned';
+function advance(S,quiet){
+  const nd=addDays(S.meta.today,1);S.meta.today=nd;const day=pd(nd).getDate(),per=period(nd);
+  let settled=0;S.payments.forEach(p=>{if(p.status==='pending'&&p.date<nd){p.status='settled';settled++}});
+  if(settled)log(S,`${settled} pending payment${settled>1?'s':''} settled with the payment provider (simulated).`);
+  if(day===1){S.units.forEach(u=>S.charges.push({id:uid('c'),unit:u.id,date:nd,type:'Rent',amount:u.rent,period:per}));log(S,`${periodName(per)} rent posted for ${S.units.length} units.`)}
+  if(day===S.meta.graceDay+1){let n=0;S.units.forEach(u=>{if(balance(S,u.id)>0&&!S.charges.some(c=>c.unit===u.id&&c.type==='Late fee'&&c.period===per)){S.charges.push({id:uid('c'),unit:u.id,date:nd,type:'Late fee',amount:S.meta.lateFee,period:per});n++;sysMsg(S,u.id,`A late fee of ${money(S.meta.lateFee)} was added because ${periodName(per)} rent was not paid by the ${S.meta.graceDay}th. Your balance is now ${money(balance(S,u.id))}.`)}});if(n)log(S,`Late fee of ${money(S.meta.lateFee)} posted to ${n} unit${n>1?'s':''}.`)}
+  if(day>=2){let n=0;S.units.forEach(u=>{const b=balance(S,u.id);if(b>0){n++;sysMsg(S,u.id,day<=S.meta.graceDay?`Reminder: ${money(b)} is due for ${periodName(per)}. Pay by the ${S.meta.graceDay}th to avoid a ${money(S.meta.lateFee)} late fee.`:`Your rent is past due. Balance owed: ${money(b)}. Please pay today or message management to set up a plan.`)}});if(n)log(S,`Daily rent reminder sent to ${n} resident${n>1?'s':''}.`)}
+  let esc2=0;S.requests.forEach(r=>{if(r.status==='New'&&!r.escalated&&r.created<addDays(nd,-1)){r.escalated=true;esc2++}});
+  if(esc2)log(S,`${esc2} maintenance request${esc2>1?'s':''} escalated: not acknowledged within one business day.`);
+}
+
+/* ---------- storage: shared db, else this browser, else memory ---------- */
+const STANDALONE=true;
+let S=null,db=null,mode='memory',downloads=null,writing=Promise.resolve();
+const ui={role:'resident',unit:'A104',worker:'w1',tab:{resident:'home',manager:'overview',worker:'jobs'},thread:null,q:''};
+try{Object.assign(ui,JSON.parse(localStorage.getItem('rl-ui')||'{}'))}catch(e){}
+const saveUI=()=>{try{localStorage.setItem('rl-ui',JSON.stringify({role:ui.role,unit:ui.unit,worker:ui.worker,tab:ui.tab}))}catch(e){}};
+let last={};
+function persist(){
+  const ch=KEYS.filter(k=>JSON.stringify(S[k])!==last[k]);ch.forEach(k=>last[k]=JSON.stringify(S[k]));
+  if(mode==='db'){writing=writing.then(async()=>{for(const k of ch){try{await db.doc('rl/'+k).set(k==='meta'?S.meta:{items:S[k]})}catch(e){storeNote('Could not save to the shared database ('+(e&&e.code||'error')+'). Changes stay on this screen.');}}})}
+  else if(mode==='local'){try{localStorage.setItem('rl-data',JSON.stringify(S))}catch(e){}}
+}
+function storeNote(t){const e=$('#store');if(t){e.textContent=t;e.hidden=false}else e.hidden=true}
+function commit(msg){persist();render();if(msg)toast(msg)}
+function loadLocal(){try{const j=localStorage.getItem('rl-data');if(j){S=JSON.parse(j);mode='local'}}catch(e){}if(!S){S=seed();try{localStorage.setItem('rl-data',JSON.stringify(S));mode='local'}catch(e){mode='memory'}}
+  KEYS.forEach(k=>last[k]=JSON.stringify(S[k]));storeNote(mode==='local'?(STANDALONE?'Demo data is saved in this browser. Use Manager › Settings › Reset demo data to start over.':'Saving in this browser only: the shared database is not available in this view.'):'Data lives only on this screen and resets when you close it.');render()}
+async function boot(){
+  if(STANDALONE||!window.claude||!window.claude.use){loadLocal();return}
+  try{db=await window.claude.use('db')}catch(e){db=null}
+  try{downloads=await window.claude.use('downloads')}catch(e){downloads=null}
+  if(!db){loadLocal();return}
+  let done=false;const timer=setTimeout(()=>{if(!done){done=true;db=null;loadLocal()}},10000);
+  db.collection('rl').onSnapshot(snap=>{
+    if(snap.metadata.fromCache&&snap.empty)return;
+    if(!done){done=true;clearTimeout(timer)}
+    if(mode!=='db'&&mode!=='memory')return;
+    if(snap.empty){S=seed();mode='db';last={};persist();storeNote('');render();return}
+    if(snap.metadata.hasPendingWrites&&S)return;
+    const n=S||{};snap.docs.forEach(d=>{const v=d.data();if(!v)return;n[d.id]=d.id==='meta'?{...v}:JSON.parse(JSON.stringify(v.items||[]))});
+    if(!n.meta){n.meta=seed().meta}KEYS.forEach(k=>{if(!n[k])n[k]=[]});
+    S=n;mode='db';KEYS.forEach(k=>last[k]=JSON.stringify(S[k]));storeNote('');render();
+  },err=>{if(!done){done=true;clearTimeout(timer)}db=null;if(!S)loadLocal();else{mode='memory';storeNote('Lost the connection to the shared database. Changes now stay on this screen only.')}});
+}
+
+/* ---------- top bar ---------- */
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{ui.role=b.dataset.role;ui.thread=null;saveUI();render()}));
+$('#whoSel').addEventListener('change',e=>{if(ui.role==='resident')ui.unit=e.target.value;else ui.worker=e.target.value;ui.thread=null;saveUI();render()});
+$('#nextDay').addEventListener('click',()=>{if(!S)return;advance(S);commit('Moved to '+nice(S.meta.today)+'. Daily automation ran: see the automation log.')});
+const TABS={resident:[['home','Home'],['pay','Payments'],['maint','Maintenance'],['msgs','Messages']],
+  manager:[['overview','Overview'],['sheet','Rent sheet'],['ledger','Payments'],['maint','Maintenance'],['inbox','Inbox'],['workers','Workers'],['log','Automation log'],['settings','Settings']],
+  worker:[['jobs','My jobs'],['done','Completed'],['contacts','Contacts']]};
+function badges(){
+  if(ui.role==='resident')return{msgs:S.threads.filter(t=>t.unit===ui.unit&&t.unreadRes).length};
+  if(ui.role==='manager')return{inbox:S.threads.filter(t=>t.unreadMgr).length,maint:S.requests.filter(r=>r.status==='New').length};
+  return{jobs:S.requests.filter(r=>r.assigned===ui.worker&&r.status==='Assigned').length};
+}
+function render(){
+  if(!S)return;
+  $('#today').textContent=pd(S.meta.today).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+  $('#propName').textContent=S.meta.property+' · sample property · '+S.units.length+' units';
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.role===ui.role));
+  const sel=$('#whoSel');
+  if(ui.role==='resident'){if(!S.units.some(u=>u.id===ui.unit))ui.unit=S.units[0].id;sel.innerHTML=S.units.map(u=>`<option value="${esc(u.id)}"${u.id===ui.unit?' selected':''}>Unit ${esc(u.id)} · ${esc(u.resident)}</option>`).join('');sel.parentElement.hidden=false}
+  else if(ui.role==='worker'){if(!S.workers.some(w=>w.id===ui.worker))ui.worker=S.workers[0]?.id;sel.innerHTML=S.workers.map(w=>`<option value="${esc(w.id)}"${w.id===ui.worker?' selected':''}>${esc(w.name)} · ${esc(w.trades.join(', '))}</option>`).join('');sel.parentElement.hidden=false}
+  else sel.parentElement.hidden=true;
+  const tabs=TABS[ui.role],b=badges();if(!tabs.some(t=>t[0]===ui.tab[ui.role]))ui.tab[ui.role]=tabs[0][0];
+  $('#tabs').innerHTML=tabs.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${ui.tab[ui.role]===k}">${l}${b[k]?`<span class="badge">${b[k]}</span>`:''}</button>`).join('');
+  const v=$('#view');v.innerHTML=(V[ui.role+'_'+ui.tab[ui.role]]||(()=>''))();
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;ui.tab[ui.role]=b.dataset.tab;ui.thread=null;saveUI();render()});
+
+/* ---------- shared pieces ---------- */
+const pill=(t,c)=>`<span class="pill ${c}">${esc(t)}</span>`;
+const reqPill=r=>pill(r.status+(r.escalated&&r.status==='New'?' · overdue':''),{New:r.escalated?'p-red':'p-warn',Assigned:'p-sl',Acknowledged:'p-sl','In progress':'p-sl',Completed:'p-ok'}[r.status]||'p-mute');
+const prio=p=>p==='Emergency'?pill('Emergency','p-red'):p==='High'?pill('High','p-warn'):'';
+const payPill=p=>pill(p.status[0].toUpperCase()+p.status.slice(1),{settled:'p-ok',pending:'p-sl',failed:'p-red',reversed:'p-mute'}[p.status]);
+function chat(t,me){return `<div class="chat" id="chatBox">${t.msgs.map(m=>`<div class="msg ${m.from===me?'me':m.from==='system'?'sys':''}">${m.from==='system'?'<b>Rent Link automatic message</b><br>':''}${esc(m.text)}<div class="t">${m.from==='manager'?'Management · ':m.from==='resident'&&me!=='resident'?'Resident · ':''}${short(m.d)}, ${esc(m.t)}</div></div>`).join('')}</div>`}
+function reqItem(r,actions){const u=S.units.find(x=>x.id===r.unit);return `<div class="item"><div class="row sp"><h4>${esc(r.title)}</h4><div class="row">${prio(r.priority)}${reqPill(r)}</div></div>
+<div class="note">Unit ${esc(r.unit)}${u?' · '+esc(u.resident):''} · ${esc(r.cat)} · opened ${short(r.created)}${r.assigned?' · '+esc(wName(S,r.assigned)):''}${r.cost?' · cost '+money(r.cost):''}</div>
+<p style="margin:8px 0">${esc(r.desc)}</p>${r.photo?`<div class="note">Photo attached: ${esc(r.photo)}</div>`:''}
+${r.notes.length?`<div class="note">${r.notes.map(n=>`${short(n.d)} · ${esc(n.by)}: ${esc(n.text)}`).join('<br>')}</div>`:''}${actions||''}</div>`}
+
+/* ---------- views ---------- */
+const V={};
+V.resident_home=()=>{
+  const u=S.units.find(x=>x.id===ui.unit),b=balance(S,u.id),st=status(S,u.id),open=S.requests.filter(r=>r.unit===u.id&&r.status!=='Completed');
+  const unread=S.threads.filter(t=>t.unit===u.id&&t.unreadRes);
+  return `<h2 style="margin-bottom:6px">Hi ${esc(u.resident.split(' ')[0])}, here is Unit ${esc(u.id)}</h2><p class="note" style="margin:0 0 18px">Monthly rent ${money(u.rent)} · due on the 1st · late fee ${money(S.meta.lateFee)} after the ${S.meta.graceDay}th</p>
+<div class="hero"><div class="panel"><div class="row sp"><span class="kpi"><span class="l">Balance due</span></span>${pill(st.t,st.c)}</div>
+<div class="big" style="margin:10px 0 16px">${money(Math.max(b,0))}</div>${b<0?`<p class="note">You have a credit of ${money(-b)}.</p>`:''}
+<div class="row"><button class="btn pri" data-act="payOpen"${b<=0?' disabled':''}>Pay rent</button><button class="btn" data-go="maint">Request maintenance</button><button class="btn" data-go="msgs">Message management</button></div></div>
+<div class="grid"><div class="card"><h3>Open maintenance</h3>${open.length?open.map(r=>`<div class="row sp" style="margin-top:8px"><span>${esc(r.title)}</span>${reqPill(r)}</div>`).join(''):'<p class="note">Nothing open.</p>'}</div>
+<div class="card"><h3>New messages</h3>${unread.length?unread.map(t=>`<div style="margin-top:8px"><b>${esc(t.subject)}</b><div class="note">${esc(t.msgs[t.msgs.length-1].text.slice(0,110))}</div></div>`).join(''):'<p class="note">You are all caught up.</p>'}</div></div></div>`};
+V.resident_pay=()=>{
+  const u=S.units.find(x=>x.id===ui.unit);
+  const rows=[...unitCharges(S,u.id).map(c=>({d:c.date,k:c.type,desc:c.type+' · '+periodName(c.period),a:c.amount})),...S.payments.filter(p=>p.unit===u.id).map(p=>({d:p.date,k:'pay',desc:'Payment · '+p.method,a:-p.amount,p}))].sort((a,b)=>b.d.localeCompare(a.d)||(a.k==='pay')-(b.k==='pay'));
+  return `<div class="row sp" style="margin-bottom:14px"><h2>Payments and receipts</h2><button class="btn pri" data-act="payOpen"${balance(S,u.id)<=0?' disabled':''}>Pay rent</button></div>
+<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Item</th><th>Status</th><th class="n">Amount</th><th>Receipt</th></tr></thead><tbody>
+${rows.map(r=>`<tr><td>${short(r.d)}</td><td>${esc(r.desc)}</td><td>${r.p?payPill(r.p):''}</td><td class="n">${money(r.a)}</td><td>${r.p?`<button class="btn sm" data-act="receipt" data-id="${esc(r.p.id)}">${esc(r.p.receipt)}</button>`:''}</td></tr>`).join('')}</tbody></table></div>`};
+V.resident_maint=()=>{
+  const mine=S.requests.filter(r=>r.unit===ui.unit);
+  return `<div class="grid g2"><div class="panel"><h2 style="margin-bottom:14px">Report a problem</h2><form id="reqForm">
+<div class="f"><label for="rc">Category</label><select class="in" id="rc">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></div>
+<div class="suggest" id="sugBox"></div>
+<div class="f"><label for="rt">What is wrong?</label><input type="text" id="rt" required maxlength="80" placeholder="Leaking faucet in bathroom"></div>
+<div class="f"><label for="rd">Details</label><textarea id="rd" maxlength="600" placeholder="Where is it, when did it start, anything you tried"></textarea></div>
+<div class="f"><label for="rp">How urgent?</label><select class="in" id="rp"><option>Normal</option><option>High</option><option>Emergency</option></select></div>
+<div class="f" id="emerg" hidden><div class="banner" style="margin:0;background:var(--redbg)"><b>Emergency?</b> For fire, gas smell, or flooding call 911 first. Then call the on-call line, (555) 014-7700. Rent Link also alerts the on-call worker.</div></div>
+<div class="f"><label for="rph">Photo (optional)</label><input type="file" id="rph" accept="image/*"><div class="note">Demo keeps the file name only.</div></div>
+<button class="btn pri" type="submit">Submit request</button></form></div>
+<div><h2 style="margin-bottom:14px">My requests</h2><div class="list">${mine.length?mine.map(r=>reqItem(r)).join(''):'<div class="empty">No requests yet.</div>'}</div></div></div>`};
+V.resident_msgs=()=>threadsView(S.threads.filter(t=>t.unit===ui.unit),'resident');
+function threadsView(list,me){
+  const q=ui.q.toLowerCase();
+  if(me==='manager'&&q)list=list.filter(t=>(t.subject+' '+t.unit+' '+t.msgs.map(m=>m.text).join(' ')).toLowerCase().includes(q));
+  if(me==='manager')list=[...list].sort((a,b)=>(b.unreadMgr-a.unreadMgr)||((a.status==='Closed')-(b.status==='Closed')));
+  const cur=list.find(t=>t.id===ui.thread);
+  if(cur){if(me==='resident'&&cur.unreadRes){cur.unreadRes=false;persist()}if(me==='manager'&&cur.unreadMgr){cur.unreadMgr=false;persist()}}
+  const u=cur&&S.units.find(x=>x.id===cur.unit);
+  return `<div class="row sp" style="margin-bottom:14px"><h2>${me==='manager'?'Management inbox':'Messages with management'}</h2>${me==='resident'?'<button class="btn pri" data-act="newThread">New message</button>':`<input type="search" id="q" placeholder="Search messages" value="${esc(ui.q)}" style="max-width:280px">`}</div>
+<div class="inbox"><div>${list.length?list.map(t=>`<button class="th" data-thread="${esc(t.id)}" aria-current="${t.id===ui.thread}"><div class="row sp"><b>${esc(t.subject)}</b>${(me==='manager'?t.unreadMgr:t.unreadRes)?'<span class="badge">new</span>':''}</div><div class="note">${me==='manager'?'Unit '+esc(t.unit)+' · ':''}${t.status}${t.reminder?' · automatic':''} · ${short(t.msgs[t.msgs.length-1]?.d||S.meta.today)}</div></button>`).join(''):'<div class="empty">No conversations.</div>'}</div>
+<div class="card">${cur?`<div class="row sp" style="margin-bottom:10px"><div><h3>${esc(cur.subject)}</h3><div class="note">${me==='manager'?`Unit ${esc(cur.unit)} · ${esc(u?.resident)} · ${esc(u?.phone)}`:'Management usually replies within one business day'}</div></div>${me==='manager'?`<button class="btn sm" data-act="toggleThread" data-id="${esc(cur.id)}">${cur.status==='Open'?'Mark closed':'Reopen'}</button>`:''}</div>
+${chat(cur,me)}<form id="replyForm" class="row" style="margin-top:12px"><input type="text" id="reply" placeholder="Write a reply" style="flex:1" required maxlength="800"><button class="btn sl" type="submit">Send</button></form>`:'<div class="empty">Pick a conversation.</div>'}</div></div>`}
+V.manager_overview=()=>{
+  const per=period(S.meta.today),due=sum(S.charges.filter(c=>c.period===per)),col=sum(S.payments.filter(p=>period(p.date)===per&&(p.status==='settled'||p.status==='pending')));
+  const late=S.units.filter(u=>balance(S,u.id)>0),open=S.requests.filter(r=>r.status!=='Completed'),unread=S.threads.filter(t=>t.unreadMgr);
+  const pct=due?Math.min(100,Math.round(col/due*100)):0;
+  return `<h2 style="margin-bottom:6px">${pct}% of ${periodName(per)} rent collected</h2><p class="note" style="margin:0 0 18px">${money(col)} of ${money(due)} billed · ${late.length} unit${late.length===1?'':'s'} with a balance · as of ${nice(S.meta.today)}</p>
+<div class="bar" style="margin-bottom:20px"><i style="width:${pct}%"></i></div>
+<div class="grid g4" style="margin-bottom:20px"><div class="card kpi"><div class="v">${money(late.reduce((s,u)=>s+balance(S,u.id),0))}</div><div class="l">Outstanding balances</div></div>
+<div class="card kpi"><div class="v">${S.payments.filter(p=>p.status==='pending').length}</div><div class="l">Payments pending settlement</div></div>
+<div class="card kpi"><div class="v">${open.length}</div><div class="l">Open maintenance requests</div></div>
+<div class="card kpi"><div class="v">${unread.length}</div><div class="l">Unread inbox conversations</div></div></div>
+<div class="grid g2"><div class="panel"><div class="row sp"><h3>Units with a balance</h3><button class="btn sm" data-go="sheet">Rent sheet</button></div>
+${late.length?`<table style="margin-top:8px"><tbody>${late.map(u=>{const s=status(S,u.id);return `<tr><td>${esc(u.id)} · ${esc(u.resident)}</td><td>${pill(s.t,s.c)}</td><td class="n">${money(balance(S,u.id))}</td></tr>`}).join('')}</tbody></table>`:'<p class="note">Everyone is paid up.</p>'}</div>
+<div class="panel"><div class="row sp"><h3>Needs attention</h3><button class="btn sm" data-go="log">Automation log</button></div>
+${S.requests.filter(r=>r.status==='New').map(r=>`<div class="row sp" style="margin-top:8px"><span>${esc(r.unit)} · ${esc(r.title)}</span>${reqPill(r)}</div>`).join('')||'<p class="note">No unassigned requests.</p>'}
+${unread.map(t=>`<div class="row sp" style="margin-top:8px"><span>${esc(t.unit)} · ${esc(t.subject)}</span>${pill('Unread','p-warn')}</div>`).join('')}
+<p class="note" style="margin-top:14px">Try it: press <b>Next day</b> at the top to run the daily automation.</p></div></div>`};
+function sheetRows(){const per=period(S.meta.today);return S.units.map(u=>{const ch=S.charges.filter(c=>c.unit===u.id&&c.period===per);const rent=sum(ch.filter(c=>c.type==='Rent')),fees=sum(ch.filter(c=>c.type!=='Rent'));const paid=sum(S.payments.filter(p=>p.unit===u.id&&period(p.date)===per&&(p.status==='settled'||p.status==='pending')));const lp=S.payments.filter(p=>p.unit===u.id).sort((a,b)=>b.date.localeCompare(a.date))[0];return{u,rent,fees,paid,bal:balance(S,u.id),st:status(S,u.id),lp}})}
+V.manager_sheet=()=>{const rows=sheetRows();
+  return `<div class="row sp" style="margin-bottom:6px"><h2>Rent sheet · ${periodName(period(S.meta.today))}</h2><div class="row"><button class="btn" data-act="offline">Record offline payment</button><button class="btn sl" data-act="csv" data-k="sheet">Export CSV</button></div></div>
+<p class="note" style="margin:0 0 14px">Builds itself from the payment ledger. Balance includes any earlier unpaid months.</p>
+<div class="scroll"><table style="min-width:760px"><thead><tr><th>Unit</th><th>Resident</th><th class="n">Rent</th><th class="n">Fees</th><th class="n">Paid</th><th class="n">Balance</th><th>Status</th><th>Last payment</th></tr></thead><tbody>
+${rows.map(r=>`<tr><td><b>${esc(r.u.id)}</b></td><td>${esc(r.u.resident)}</td><td class="n">${money(r.rent)}</td><td class="n">${r.fees?money(r.fees):'–'}</td><td class="n">${money(r.paid)}</td><td class="n"><b>${money(r.bal)}</b></td><td>${pill(r.st.t,r.st.c)}</td><td>${r.lp?short(r.lp.date):'–'}</td></tr>`).join('')}
+<tr><td><b>Total</b></td><td></td><td class="n"><b>${money(sum(rows.map(r=>({amount:r.rent}))))}</b></td><td class="n"><b>${money(sum(rows.map(r=>({amount:r.fees}))))}</b></td><td class="n"><b>${money(sum(rows.map(r=>({amount:r.paid}))))}</b></td><td class="n"><b>${money(sum(rows.map(r=>({amount:r.bal}))))}</b></td><td></td><td></td></tr></tbody></table></div>`};
+V.manager_ledger=()=>{const ps=[...S.payments].sort((a,b)=>b.date.localeCompare(a.date));
+  return `<div class="row sp" style="margin-bottom:14px"><h2>Payment ledger</h2><div class="row"><button class="btn" data-act="offline">Record offline payment</button><button class="btn sl" data-act="csv" data-k="ledger">Export CSV</button></div></div>
+<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Receipt</th><th>Unit</th><th>Method</th><th>Status</th><th class="n">Amount</th><th></th></tr></thead><tbody>
+${ps.map(p=>`<tr><td>${short(p.date)}</td><td><button class="btn sm" data-act="receipt" data-id="${esc(p.id)}">${esc(p.receipt)}</button></td><td>${esc(p.unit)}</td><td>${esc(p.method)}</td><td>${payPill(p)}</td><td class="n">${money(p.amount)}</td><td>${p.status==='pending'?`<button class="btn sm" data-act="fail" data-id="${esc(p.id)}">Mark failed</button>`:p.status==='settled'?`<button class="btn sm" data-act="reverse" data-id="${esc(p.id)}">Reverse</button>`:''}</td></tr>`).join('')}</tbody></table></div>`};
+V.manager_maint=()=>{const g=s=>S.requests.filter(r=>s.includes(r.status));
+  const act=r=>{if(r.status==='Completed')return '';const s=suggest(S,r.unit,r.cat);
+    return `<div class="suggest"><div class="row sp"><span>${s?`Suggested: <b>${esc(wName(S,s.id))}</b> <span class="note">(${esc(s.why)})</span>`:'No matching worker on file.'}</span></div>
+<div class="row" style="margin-top:8px"><select class="in" data-assign="${esc(r.id)}" style="max-width:280px" aria-label="Assign worker"><option value="">Choose worker…</option>${S.workers.map(w=>`<option value="${esc(w.id)}"${(r.assigned||s?.id)===w.id?' selected':''}>${esc(w.name)} · ${esc(w.trades.join(', '))}</option>`).join('')}</select>
+<button class="btn sm sl" data-act="assign" data-id="${esc(r.id)}">${r.assigned?'Reassign':'Assign'}</button><select class="in" data-prio="${esc(r.id)}" style="max-width:150px" aria-label="Priority">${['Normal','High','Emergency'].map(p=>`<option${p===r.priority?' selected':''}>${p}</option>`).join('')}</select></div></div>`};
+  return `<h2 style="margin-bottom:14px">Maintenance requests</h2><div class="grid g2">
+<div><h3 style="margin-bottom:10px">New · needs a worker (${g(['New']).length})</h3><div class="list">${g(['New']).map(r=>reqItem(r,act(r))).join('')||'<div class="empty">Nothing waiting.</div>'}</div>
+<h3 style="margin:20px 0 10px">In progress (${g(['Assigned','Acknowledged','In progress']).length})</h3><div class="list">${g(['Assigned','Acknowledged','In progress']).map(r=>reqItem(r,act(r))).join('')||'<div class="empty">None.</div>'}</div></div>
+<div><h3 style="margin-bottom:10px">Completed (${g(['Completed']).length})</h3><div class="list">${g(['Completed']).map(r=>reqItem(r)).join('')||'<div class="empty">None yet.</div>'}</div>
+<p class="note">Total repair cost recorded: ${money(sum(S.requests.map(r=>({amount:r.cost||0}))))}</p></div></div>`};
+V.manager_inbox=()=>threadsView(S.threads,'manager');
+V.manager_workers=()=>`<div class="row sp" style="margin-bottom:14px"><h2>Workers and vendors</h2><div class="row"><button class="btn" data-act="csv" data-k="workers">Export CSV</button><button class="btn pri" data-act="workerForm">Add worker</button></div></div>
+<div class="grid g2">${S.workers.map(w=>{const jobs=S.requests.filter(r=>r.assigned===w.id);return `<div class="card"><div class="row sp"><h3>${esc(w.name)}</h3>${w.onCall?pill('On call','p-red'):''}</div><div class="note">${esc(w.company)}</div>
+<p style="margin:8px 0">${esc(w.trades.join(', '))} · Building ${esc(w.areas.join(' and '))}</p><div>${esc(w.phone)} · ${esc(w.email)}</div>
+<div class="note" style="margin-top:6px">${jobs.filter(r=>r.status!=='Completed').length} open · ${jobs.filter(r=>r.status==='Completed').length} completed</div>
+<div class="row" style="margin-top:10px"><button class="btn sm" data-act="workerForm" data-id="${esc(w.id)}">Edit</button></div></div>`}).join('')}</div>`;
+V.manager_log=()=>`<h2 style="margin-bottom:6px">Automation log</h2><p class="note" style="margin:0 0 14px">Everything Rent Link did on its own or recorded. Press Next day to run the daily job.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Time</th><th>Event</th></tr></thead><tbody>${S.log.map(l=>`<tr><td style="white-space:nowrap">${short(l.d)}</td><td style="white-space:nowrap">${esc(l.t)}</td><td>${esc(l.text)}</td></tr>`).join('')}</tbody></table></div>`;
+V.manager_settings=()=>`<h2 style="margin-bottom:14px">Settings</h2><div class="grid g2"><form class="panel" id="setForm">
+<div class="f"><label for="sp">Property name</label><input type="text" id="sp" value="${esc(S.meta.property)}" maxlength="60"></div>
+<div class="f"><label for="sf">Late fee ($)</label><input type="number" id="sf" min="0" step="1" value="${esc(S.meta.lateFee)}"></div>
+<div class="f"><label for="sg">Grace period ends on day</label><input type="number" id="sg" min="1" max="27" value="${esc(S.meta.graceDay)}"></div>
+<div class="f"><label><input type="checkbox" id="sa"${S.meta.autoEmergency?' checked':''}> Auto-assign emergency requests to the suggested worker</label></div>
+<button class="btn sl" type="submit">Save settings</button></form>
+<div class="panel"><h3>Demo data</h3><p>Starts over with the sample property: 20 units in two buildings, demo date December 5, 2026.</p><button class="btn pri" data-act="resetAsk">Reset demo data</button>
+<p class="note" style="margin-top:14px">Storage: ${mode==='db'?'shared Claude artifact database (saved for everyone who opens this link)':mode==='local'?'this browser (localStorage); each visitor gets their own copy':'this screen only'}.</p></div></div>`;
+V.worker_jobs=()=>{const w=S.workers.find(x=>x.id===ui.worker);if(!w)return '<div class="empty">No workers on file.</div>';const jobs=S.requests.filter(r=>r.assigned===w.id&&r.status!=='Completed');
+  return `<h2 style="margin-bottom:6px">${esc(w.name)}, you have ${jobs.length} open job${jobs.length===1?'':'s'}</h2><p class="note" style="margin:0 0 16px">${esc(w.trades.join(', '))} · Building ${esc(w.areas.join(' and '))}</p>
+<div class="list">${jobs.map(r=>{const u=S.units.find(x=>x.id===r.unit);const next={Assigned:'Acknowledge',Acknowledged:'Start work','In progress':'Complete'}[r.status];
+  return reqItem(r,`<div class="suggest">Resident: <b>${esc(u?.resident)}</b> · Unit ${esc(r.unit)} · ${esc(u?.phone)}</div><div class="row"><button class="btn sl" data-act="wstep" data-id="${esc(r.id)}">${next}</button><button class="btn" data-act="wnote" data-id="${esc(r.id)}">Add note</button></div>`)}).join('')||'<div class="empty">No open jobs. Nice.</div>'}</div>`};
+V.worker_done=()=>{const jobs=S.requests.filter(r=>r.assigned===ui.worker&&r.status==='Completed');return `<h2 style="margin-bottom:14px">Completed jobs</h2><div class="list">${jobs.map(r=>reqItem(r)).join('')||'<div class="empty">None yet.</div>'}</div>`};
+V.worker_contacts=()=>`<h2 style="margin-bottom:14px">Contacts</h2><div class="grid g2"><div class="card"><h3>Management office</h3><p>(555) 014-7700 · office@example.com<br>On-call line after hours: (555) 014-7700, option 2</p></div>
+${S.workers.filter(w=>w.id!==ui.worker).map(w=>`<div class="card"><h3>${esc(w.name)}</h3><p>${esc(w.trades.join(', '))}<br>${esc(w.phone)}</p></div>`).join('')}</div>`;
+
+/* ---------- dialogs ---------- */
+const dlg=$('#dlg');
+function open(html){$('#dlgBody').innerHTML=html;dlg.showModal();const f=dlg.querySelector('input,select,textarea');if(f)f.focus()}
+dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('[data-close]'))dlg.close()});
+function receiptHTML(p){const u=S.units.find(x=>x.id===p.unit);return `<h3 style="margin-bottom:12px">Payment receipt</h3><div class="receipt">
+<div class="r"><b>${esc(S.meta.property)}</b><span>${esc(p.receipt)}</span></div><div class="r"><span>Date</span><span>${nice(p.date)}</span></div>
+<div class="r"><span>Unit</span><span>${esc(p.unit)} · ${esc(u?.resident)}</span></div><div class="r"><span>Method</span><span>${esc(p.method)}</span></div>
+<div class="r"><span>Status</span><span>${payPill(p)}</span></div><div class="r" style="border-top:1px solid var(--line);margin-top:6px;padding-top:10px"><b>Amount</b><b>${money(p.amount)}</b></div>
+<div class="r"><span>Balance after</span><span>${money(balance(S,p.unit))}</span></div></div>
+<p class="note">Simulated payment for the demo. No money moved.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-close>Close</button></div>`}
+const A={};
+A.payOpen=()=>{const u=S.units.find(x=>x.id===ui.unit),b=balance(S,u.id);open(`<h3 style="margin-bottom:12px">Pay rent · Unit ${esc(u.id)}</h3><form id="payForm">
+<div class="f"><label for="pa">Amount</label><input type="number" id="pa" min="1" step="0.01" max="${b}" value="${b.toFixed(2)}" required></div>
+<div class="f"><label for="pm">Pay from</label><select class="in" id="pm"><option>Bank transfer (simulated)</option><option>Debit card (simulated)</option></select></div>
+<p class="note">Demo mode: no card or bank details are asked for. Bank transfers show as pending and settle on the next day.</p>
+<div class="row" style="justify-content:flex-end"><button class="btn" type="button" data-close>Cancel</button><button class="btn pri" type="submit">Pay ${money(b)}</button></div></form>`);
+  $('#pa').addEventListener('input',e=>{dlg.querySelector('[type=submit]').textContent='Pay '+money(+e.target.value||0)})};
+A.receipt=id=>{const p=S.payments.find(x=>x.id===id);if(p)open(receiptHTML(p))};
+A.offline=()=>open(`<h3 style="margin-bottom:12px">Record offline payment</h3><form id="offForm"><div class="f"><label for="ou">Unit</label><select class="in" id="ou">${S.units.map(u=>`<option value="${esc(u.id)}">${esc(u.id)} · ${esc(u.resident)} · owes ${money(balance(S,u.id))}</option>`).join('')}</select></div>
+<div class="f"><label for="oa">Amount</label><input type="number" id="oa" min="1" step="0.01" required></div><div class="f"><label for="om">Method</label><select class="in" id="om"><option>Check</option><option>Cash</option><option>Money order</option></select></div>
+<div class="row" style="justify-content:flex-end"><button class="btn" type="button" data-close>Cancel</button><button class="btn sl" type="submit">Record payment</button></div></form>`);
+A.fail=id=>{const p=S.payments.find(x=>x.id===id);p.status='failed';log(S,`Payment ${p.receipt} for ${p.unit} marked failed; balance restored.`);sysMsg(S,p.unit,`Your payment ${p.receipt} of ${money(p.amount)} did not go through. Your balance is ${money(balance(S,p.unit))}.`);commit('Payment marked failed')};
+A.reverse=id=>{const p=S.payments.find(x=>x.id===id);p.status='reversed';log(S,`Payment ${p.receipt} for ${p.unit} reversed.`);commit('Payment reversed')};
+A.assign=id=>{const r=S.requests.find(x=>x.id===id),w=document.querySelector(`[data-assign="${id}"]`).value;if(!w){toast('Choose a worker first');return}
+  r.assigned=w;if(r.status==='New')r.status='Assigned';r.escalated=false;log(S,`${r.unit} "${r.title}" assigned to ${wName(S,w)}${w===r.suggested?' (system suggestion)':''}.`);commit('Assigned to '+wName(S,w))};
+A.toggleThread=id=>{const t=S.threads.find(x=>x.id===id);t.status=t.status==='Open'?'Closed':'Open';commit()};
+A.newThread=()=>open(`<h3 style="margin-bottom:12px">Message management</h3><form id="ntForm"><div class="f"><label for="ns">Subject</label><input type="text" id="ns" required maxlength="80"></div>
+<div class="f"><label for="nm">Message</label><textarea id="nm" required maxlength="800"></textarea></div><div class="row" style="justify-content:flex-end"><button class="btn" type="button" data-close>Cancel</button><button class="btn pri" type="submit">Send</button></div></form>`);
+A.wstep=id=>{const r=S.requests.find(x=>x.id===id),w=wName(S,r.assigned);
+  if(r.status==='In progress'){open(`<h3 style="margin-bottom:12px">Complete job</h3><form id="doneForm" data-id="${esc(id)}"><div class="f"><label for="dn">What did you do?</label><textarea id="dn" required maxlength="400"></textarea></div><div class="f"><label for="dc">Parts and labor cost ($)</label><input type="number" id="dc" min="0" step="0.01" value="0"></div><div class="row" style="justify-content:flex-end"><button class="btn" type="button" data-close>Cancel</button><button class="btn sl" type="submit">Mark completed</button></div></form>`);return}
+  r.status=r.status==='Assigned'?'Acknowledged':'In progress';log(S,`${w} set ${r.unit} "${r.title}" to ${r.status}.`);commit(r.status)};
+A.wnote=id=>open(`<h3 style="margin-bottom:12px">Add note</h3><form id="noteForm" data-id="${esc(id)}"><div class="f"><label for="wn">Note</label><textarea id="wn" required maxlength="400"></textarea></div><div class="row" style="justify-content:flex-end"><button class="btn" type="button" data-close>Cancel</button><button class="btn sl" type="submit">Save note</button></div></form>`);
+A.workerForm=id=>{const w=S.workers.find(x=>x.id===id)||{name:'',company:'',trades:[],areas:['A','B'],phone:'',email:'',onCall:false};
+  open(`<h3 style="margin-bottom:12px">${id?'Edit':'Add'} worker</h3><form id="wForm" data-id="${esc(id||'')}"><div class="f"><label for="wnm">Name</label><input type="text" id="wnm" required value="${esc(w.name)}" maxlength="60"></div>
+<div class="f"><label for="wco">Company</label><input type="text" id="wco" value="${esc(w.company)}" maxlength="60"></div>
+<div class="f"><label>Trades</label>${CATS.map(c=>`<label style="font-weight:400"><input type="checkbox" name="tr" value="${c}"${w.trades.includes(c)?' checked':''}> ${c}</label>`).join('')}</div>
+<div class="f"><label>Buildings covered</label>${['A','B'].map(b=>`<label style="font-weight:400;display:inline-block;margin-right:14px"><input type="checkbox" name="ar" value="${b}"${w.areas.includes(b)?' checked':''}> Building ${b}</label>`).join('')}</div>
+<div class="f"><label for="wph">Phone</label><input type="tel" id="wph" value="${esc(w.phone)}" maxlength="30"></div><div class="f"><label for="wem">Email</label><input type="text" id="wem" value="${esc(w.email)}" maxlength="80"></div>
+<div class="f"><label style="font-weight:400"><input type="checkbox" id="woc"${w.onCall?' checked':''}> On call for emergencies</label></div>
+<div class="row" style="justify-content:space-between">${id?`<button class="btn" type="button" data-act="delWorker" data-id="${esc(id)}">Remove</button>`:'<span></span>'}<div class="row"><button class="btn" type="button" data-close>Cancel</button><button class="btn sl" type="submit">Save</button></div></div></form>`)};
+A.delWorker=id=>{S.workers=S.workers.filter(w=>w.id!==id);S.requests.forEach(r=>{if(r.assigned===id&&r.status!=='Completed'){r.assigned='';r.status='New'}});dlg.close();commit('Worker removed')};
+A.resetAsk=()=>open(`<h3 style="margin-bottom:12px">Reset demo data?</h3><p>This replaces every payment, request, message and setting with fresh sample data.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn pri" data-act="reset">Reset</button></div>`);
+A.reset=()=>{S=seed();dlg.close();ui.thread=null;commit('Demo data reset to '+nice(S.meta.today))};
+A.csv=async k=>{let rows;
+  if(k==='sheet')rows=[['Unit','Resident','Rent','Fees','Paid this month','Balance','Status','Last payment'],...sheetRows().map(r=>[r.u.id,r.u.resident,r.rent,r.fees,r.paid,r.bal,r.st.t,r.lp?r.lp.date:''])];
+  else if(k==='ledger')rows=[['Date','Receipt','Unit','Resident','Method','Status','Amount'],...S.payments.map(p=>[p.date,p.receipt,p.unit,S.units.find(u=>u.id===p.unit)?.resident||'',p.method,p.status,p.amount])];
+  else rows=[['Name','Company','Trades','Buildings','Phone','Email','On call'],...S.workers.map(w=>[w.name,w.company,w.trades.join('; '),w.areas.join('; '),w.phone,w.email,w.onCall?'yes':'no'])];
+  const csv=rows.map(r=>r.map(v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n');
+  const fn=`rentlink-${k}-${S.meta.today}.csv`;
+  if(STANDALONE){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=fn;document.body.appendChild(a);a.click();a.remove();toast('Downloaded '+fn);return}catch(e){}}
+  if(downloads){try{await downloads.save({filename:fn,data:csv});toast('Saved '+fn);return}catch(e){}}
+  open(`<h3 style="margin-bottom:8px">${esc(fn)}</h3><p class="note">Copy this and paste it into Excel or Google Sheets.</p><textarea id="csvOut" style="min-height:220px;font-size:13px" readonly>${esc(csv)}</textarea><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-close>Close</button><button class="btn sl" data-act="copyCsv">Copy</button></div>`)};
+A.copyCsv=async()=>{try{await navigator.clipboard.writeText($('#csvOut').value);toast('Copied')}catch(e){$('#csvOut').select();toast('Select all and copy')}};
+
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){ui.tab[ui.role]=g.dataset.go;saveUI();render();scrollTo(0,0);return}
+  const t=e.target.closest('[data-thread]');if(t){ui.thread=t.dataset.thread;render();const c=$('#chatBox');if(c)c.scrollTop=c.scrollHeight;return}
+  const a=e.target.closest('[data-act]');if(a&&A[a.dataset.act]){e.preventDefault();A[a.dataset.act](a.dataset.id||a.dataset.k)}
+});
+document.addEventListener('change',e=>{
+  if(e.target.matches('[data-prio]')){const r=S.requests.find(x=>x.id===e.target.dataset.prio);r.priority=e.target.value;log(S,`Priority of ${r.unit} "${r.title}" set to ${r.priority}.`);commit()}
+  if(e.target.id==='rc'||e.target.id==='rp')updSug();
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;const pos=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(pos,pos)}});
+function updSug(){const box=$('#sugBox');if(!box)return;const s=suggest(S,ui.unit,$('#rc').value);box.innerHTML=s?`Rent Link will route this to <b>${esc(wName(S,s.id))}</b><div class="note">${esc(s.why)}</div>`:'No worker on file for this category yet; management will assign one.';$('#emerg').hidden=$('#rp').value!=='Emergency'}
+new MutationObserver(()=>updSug()).observe($('#view'),{childList:true});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,id=f.dataset.id;
+  if(f.id==='payForm'){const amt=+$('#pa').value,m=$('#pm').value;if(!(amt>0))return;const p=pay(S,ui.unit,amt,m,m.startsWith('Debit'));
+    const t=thread(S,ui.unit,'Rent reminders');t.msgs.push({from:'system',text:`Thank you. We received your payment of ${money(amt)} (receipt ${p.receipt}).`,d:S.meta.today,t:nowT()});persist();render();open(receiptHTML(p));toast('Payment recorded')}
+  else if(f.id==='offForm'){const p=pay(S,$('#ou').value,+$('#oa').value,$('#om').value,true);dlg.close();commit('Recorded '+p.receipt)}
+  else if(f.id==='reqForm'){const ph=$('#rph').files[0];const r=newRequest(S,{unit:ui.unit,cat:$('#rc').value,title:$('#rt').value.trim(),desc:$('#rd').value.trim(),priority:$('#rp').value,photo:ph?ph.name:''});commit('Request sent'+(r.suggested?' · suggested '+wName(S,r.suggested):''))}
+  else if(f.id==='replyForm'){const t=S.threads.find(x=>x.id===ui.thread),txt=$('#reply').value.trim();if(!txt)return;const me=ui.role==='manager'?'manager':'resident';t.msgs.push({from:me,text:txt,d:S.meta.today,t:nowT()});if(me==='manager'){t.unreadRes=true}else{t.unreadMgr=true;t.status='Open'}persist();render();const c=$('#chatBox');if(c)c.scrollTop=c.scrollHeight;$('#reply').focus()}
+  else if(f.id==='ntForm'){const t={id:uid('t'),unit:ui.unit,subject:$('#ns').value.trim(),status:'Open',unreadMgr:true,unreadRes:false,msgs:[{from:'resident',text:$('#nm').value.trim(),d:S.meta.today,t:nowT()}]};S.threads.unshift(t);ui.thread=t.id;dlg.close();commit('Sent to the management inbox')}
+  else if(f.id==='doneForm'){const r=S.requests.find(x=>x.id===id);r.status='Completed';r.cost=+$('#dc').value||0;r.notes.push({d:S.meta.today,by:wName(S,r.assigned),text:$('#dn').value.trim()});log(S,`${wName(S,r.assigned)} completed ${r.unit} "${r.title}" (cost ${money(r.cost)}).`);
+    const t={id:uid('t'),unit:r.unit,subject:'Repair completed: '+r.title,status:'Closed',unreadMgr:false,unreadRes:true,msgs:[{from:'manager',text:`Your request "${r.title}" was completed by ${wName(S,r.assigned)}. Reply here if anything is still wrong.`,d:S.meta.today,t:nowT()}]};S.threads.unshift(t);dlg.close();commit('Job completed, resident notified')}
+  else if(f.id==='noteForm'){const r=S.requests.find(x=>x.id===id);r.notes.push({d:S.meta.today,by:wName(S,r.assigned),text:$('#wn').value.trim()});dlg.close();commit('Note saved')}
+  else if(f.id==='wForm'){const tr=[...f.querySelectorAll('[name=tr]:checked')].map(x=>x.value),ar=[...f.querySelectorAll('[name=ar]:checked')].map(x=>x.value);
+    const o={name:$('#wnm').value.trim(),company:$('#wco').value.trim()||'In-house',trades:tr.length?tr:['General repair'],areas:ar.length?ar:['A','B'],phone:$('#wph').value.trim(),email:$('#wem').value.trim(),onCall:$('#woc').checked};
+    if(id)Object.assign(S.workers.find(w=>w.id===id),o);else S.workers.push({id:uid('w'),...o});dlg.close();commit('Worker saved')}
+  else if(f.id==='setForm'){S.meta.property=$('#sp').value.trim()||S.meta.property;S.meta.lateFee=Math.max(0,+$('#sf').value||0);S.meta.graceDay=Math.min(27,Math.max(1,+$('#sg').value||5));S.meta.autoEmergency=$('#sa').checked;commit('Settings saved')}
+});
+boot();
+}
+</script>
+</body>
+</html>

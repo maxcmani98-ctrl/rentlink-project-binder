@@ -37,6 +37,10 @@ The recommended practical methodology is Agile development with two-week iterati
 - [Feasibility Analysis](01-PLANNING/RentLink-Feasibility-Analysis.docx)
 - [SDLC Methodology Assessment](01-PLANNING/RentLink-SDLC-Methodology-Assessment.docx)
 
+### Implementation
+
+- [RentLink MVP Demo](04-IMPLEMENTATION/RentLink-MVP-Demo/) (open `index.html`, or the GitHub Pages link once enabled)
+
 ## Planning Baseline
 
 | Measure | Approved planning assumption |
