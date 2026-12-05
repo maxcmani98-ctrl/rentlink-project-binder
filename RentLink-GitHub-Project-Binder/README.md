@@ -39,7 +39,7 @@ The recommended practical methodology is Agile development with two-week iterati
 
 ### Implementation
 
-- [RentLink MVP Demo](04-IMPLEMENTATION/RentLink-MVP-Demo/) (open `index.html`, or the GitHub Pages link once enabled)
+- [RentLink MVP Demo](04-IMPLEMENTATION/RentLink-MVP-Demo/) · [Launch the live demo](https://maxcmani98-ctrl.github.io/rentlink-project-binder/RentLink-GitHub-Project-Binder/04-IMPLEMENTATION/RentLink-MVP-Demo/)
 
 ## Planning Baseline
 
