@@ -100,6 +100,18 @@ dialog::backdrop{background:rgba(10,20,25,.55)}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 .empty{color:var(--mute);padding:18px;text-align:center;background:var(--card);border:1px dashed var(--line);border-radius:10px}
 .bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar>i{display:block;height:100%;background:var(--ok)}
+.ph{border:0;padding:0;background:none;cursor:pointer;margin:6px 6px 0 0;min-height:0}.ph img{width:104px;height:78px;object-fit:cover;border-radius:8px;display:block}
+.phs{display:flex;flex-wrap:wrap}
+details.hx summary{cursor:pointer;font-weight:600;font-size:14px;margin-top:8px;padding:6px 0;color:var(--slate)}
+.hist{list-style:none;margin:8px 0 4px 6px;padding:0 0 0 16px;border-left:2px solid var(--line)}
+.hist li{margin:0 0 12px;position:relative}.hist li::before{content:'';position:absolute;left:-23px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--slate);border:2px solid var(--card)}
+.hist .h-resident::before{background:var(--red)}.hist .h-system::before{background:var(--mute)}.hist .h-worker::before{background:var(--ok)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.chips button{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.steps{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.steps span{font-size:12px;padding:2px 9px;border-radius:999px;background:var(--panel);color:var(--mute);white-space:nowrap}.steps span.on{background:var(--slate);color:var(--slate-ink)}
+.day{font-weight:700;margin:18px 0 8px;font-size:14px;color:var(--mute)}
+.tlist{max-height:720px;overflow-y:auto;padding-right:4px}
+.who-tag{font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;margin-right:6px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}
 .seg button{padding:9px 10px}.brand{width:100%}}
 </style>
@@ -140,6 +152,9 @@ const nowT=()=>new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-d
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2800)};
 const CATS=['Plumbing','Electrical','Heating & cooling','Appliance','Pest control','General repair'];
 const KEYS=['meta','units','charges','payments','requests','threads','workers','log'];
+const ROOMS=['Kitchen','Bathroom','Bedroom','Living room','Laundry','Hallway or entry','Exterior or common area','Other'];
+const STEPS=['New','Assigned','Acknowledged','In progress','Completed'];
+const tm=t=>{const m=/(\d+):(\d+)\s*(AM|PM)/i.exec(t||'');if(!m)return 0;let x=+m[1]%12;if(/pm/i.test(m[3]))x+=12;return x*60+ +m[2]};
 
 /* ---------- sample data (generated) ---------- */
 function seed(){
@@ -147,7 +162,7 @@ function seed(){
   const ids=['A101','A102','A103','A104','A105','A201','A202','A203','A204','A205','B101','B102','B103','B104','B105','B201','B202','B203','B204','B205'];
   const rents=[1150,1095,1150,1195,1250,1175,1150,1225,1195,1295,1125,1150,1175,1195,1350,1195,1225,1250,1295,1395];
   const S={meta:{today:'2026-11-30',lateFee:50,graceDay:5,property:'Maple Court Apartments',autoEmergency:true},units:[],charges:[],payments:[],requests:[],threads:[],workers:[],log:[]};
-  ids.forEach((id,i)=>S.units.push({id,bldg:id[0],resident:names[i],rent:rents[i],phone:'(555) 01'+String(10+i)+'-'+String(2000+i*37).slice(-4),email:names[i].toLowerCase().replace(/[^a-z]+/g,'.')+'@example.com',lease:'2026-08-01'}));
+  ids.forEach((id,i)=>S.units.push({id,bldg:id[0],resident:names[i],rent:rents[i],phone:'(555) '+(210+i)+'-'+String(2000+i*37).slice(-4),email:names[i].toLowerCase().replace(/[^a-z]+/g,'.')+'@example.com',lease:'2026-08-01'}));
   S.workers=[
     {id:'w1',name:'Luis Ortega',company:'In-house',trades:['Plumbing'],areas:['A','B'],phone:'(555) 014-7701',email:'luis@example.com',onCall:true},
     {id:'w2',name:'Dana Whitfield',company:'Whitfield Electric',trades:['Electrical'],areas:['A','B'],phone:'(555) 014-7702',email:'dana@example.com',onCall:false},
@@ -170,13 +185,14 @@ function seed(){
     {id:'r1',unit:'B202',cat:'Plumbing',title:'Kitchen sink draining slowly',desc:'Water sits in the left basin for about 10 minutes.',priority:'Normal',status:'Completed',created:'2026-11-18',suggested:'w1',assigned:'w1',cost:85,notes:[{d:'2026-11-19',by:'Luis Ortega',text:'Cleared P-trap, replaced washer. Draining normally.'}]},
     {id:'r2',unit:'A201',cat:'Heating & cooling',title:'Bedroom radiator cold',desc:'Radiator in the back bedroom stays cold even with heat at 72.',priority:'High',status:'In progress',created:'2026-11-27',suggested:'w3',assigned:'w3',cost:0,notes:[{d:'2026-11-28',by:'Sam Patel',text:'Bled radiator, ordered a new valve. Back on the 2nd.'}]},
     {id:'r3',unit:'B104',cat:'Appliance',title:'Dishwasher not starting',desc:'Lights come on but it never starts the cycle.',priority:'Normal',status:'Assigned',created:'2026-11-29',suggested:'w5',assigned:'w5',cost:0,notes:[]}];
+  normalize(S);
   const plan={1:['A101','A102','A105','A201','A203','B101','B102','B105'],2:['A202','A205','B201'],3:['B103','B202'],4:[],5:['B203']};
   for(let d=1;d<=5;d++){
     advance(S,true);
     (plan[d]||[]).forEach(id=>{const u=S.units.find(x=>x.id===id);pay(S,u.id,u.rent,'Bank transfer (simulated)')});
     if(d===4)pay(S,'B104',600,'Bank transfer (simulated)');
-    if(d===3)newRequest(S,{unit:'A103',cat:'Electrical',title:'Bathroom outlet not working',desc:'GFCI outlet by the sink has no power; reset button does nothing.',priority:'Normal'});
-    if(d===5)newRequest(S,{unit:'B204',cat:'Pest control',title:'Ants in kitchen',desc:'Trail of small ants along the counter by the window.',priority:'Normal'});
+    if(d===3)newRequest(S,{unit:'A103',room:'Bathroom',cat:'Electrical',title:'Bathroom outlet not working',desc:'GFCI outlet by the sink has no power; reset button does nothing.',priority:'Normal'});
+    if(d===5)newRequest(S,{unit:'B204',room:'Kitchen',cat:'Pest control',title:'Ants in kitchen',desc:'Trail of small ants along the counter by the window.',priority:'Normal'});
   }
   S.threads.forEach(t=>{if(t.id!=='t3'&&!t.reminder)t.unreadMgr=true});
   return S;
@@ -211,11 +227,21 @@ function suggest(S,unit,cat){
   c.sort((x,y)=>open(x)-open(y));
   const w=c[0];return w?{id:w.id,why:`${w.trades.join(' and ')} · covers Building ${b} · ${open(w)} open job${open(w)===1?'':'s'}`}:null;
 }
+function hist(S,r,role,text,photo){const u=S.units.find(x=>x.id===r.unit);(r.history=r.history||[]).push({d:S.meta.today,t:nowT(),role,by:role==='resident'?(u?.resident||'Resident'):role==='manager'?'Management':role==='worker'?wName(S,r.assigned):'Rent Link',text,photo:photo||''})}
+function normalize(S){const rooms={r1:'Kitchen',r2:'Bedroom',r3:'Kitchen'};
+  (S.requests||[]).forEach(r=>{if(!r.room)r.room=rooms[r.id]||'Other';if(!Array.isArray(r.history)){const u=S.units.find(x=>x.id===r.unit),wn=wName(S,r.assigned);
+    r.history=[{d:r.created,t:'9:00 AM',role:'resident',by:u?.resident||'Resident',text:'Submitted request: '+r.desc,photo:''}];
+    if(r.assigned)r.history.push({d:r.created,t:'10:30 AM',role:'manager',by:'Management',text:'Assigned to '+wn,photo:''});
+    if(r.assigned&&r.status!=='Assigned')r.history.push({d:r.created,t:'11:15 AM',role:'worker',by:wn,text:'Acknowledged the request',photo:''});
+    (r.notes||[]).forEach(n=>r.history.push({d:n.d,t:'2:00 PM',role:'worker',by:n.by,text:n.text,photo:''}));
+    if(r.status==='Completed')r.history.push({d:(r.notes||[]).slice(-1)[0]?.d||r.created,t:'2:05 PM',role:'worker',by:wn,text:'Marked the job completed'+(r.cost?' · cost '+money(r.cost):''),photo:''})}});
+  return S}
 function newRequest(S,o){
   const s=suggest(S,o.unit,o.cat);
-  const r={id:uid('r'),unit:o.unit,cat:o.cat,title:o.title,desc:o.desc,priority:o.priority,photo:o.photo||'',status:'New',created:S.meta.today,suggested:s?.id||'',assigned:'',cost:0,notes:[]};
-  if(o.priority==='Emergency'&&S.meta.autoEmergency&&s){r.assigned=s.id;r.status='Assigned';log(S,`Emergency request from ${o.unit} auto-assigned to ${wName(S,s.id)} and on-call alert sent (simulated).`)}
-  else log(S,`New ${o.cat.toLowerCase()} request from ${o.unit}; suggested worker: ${s?wName(S,s.id):'none found'}`);
+  const r={id:uid('r'),unit:o.unit,cat:o.cat,room:o.room||'Other',title:o.title,desc:o.desc,priority:o.priority,status:'New',created:S.meta.today,suggested:s?.id||'',assigned:'',cost:0,notes:[],history:[]};
+  hist(S,r,'resident','Submitted request: '+(o.desc||o.title),o.photo);
+  if(o.priority==='Emergency'&&S.meta.autoEmergency&&s){r.assigned=s.id;r.status='Assigned';hist(S,r,'system',`Emergency: auto-assigned to ${wName(S,s.id)} and on-call alert sent`);log(S,`Emergency request from ${o.unit} auto-assigned to ${wName(S,s.id)} and on-call alert sent (simulated).`)}
+  else{hist(S,r,'system',s?`Suggested worker: ${wName(S,s.id)} (${s.why})`:'No matching worker on file; management will assign one');log(S,`New ${o.cat.toLowerCase()} request from ${o.unit}; suggested worker: ${s?wName(S,s.id):'none found'}`)}
   S.requests.unshift(r);return r;
 }
 const wName=(S,id)=>S.workers.find(w=>w.id===id)?.name||'Unassigned';
@@ -226,17 +252,26 @@ function advance(S,quiet){
   if(day===1){S.units.forEach(u=>S.charges.push({id:uid('c'),unit:u.id,date:nd,type:'Rent',amount:u.rent,period:per}));log(S,`${periodName(per)} rent posted for ${S.units.length} units.`)}
   if(day===S.meta.graceDay+1){let n=0;S.units.forEach(u=>{if(balance(S,u.id)>0&&!S.charges.some(c=>c.unit===u.id&&c.type==='Late fee'&&c.period===per)){S.charges.push({id:uid('c'),unit:u.id,date:nd,type:'Late fee',amount:S.meta.lateFee,period:per});n++;sysMsg(S,u.id,`A late fee of ${money(S.meta.lateFee)} was added because ${periodName(per)} rent was not paid by the ${S.meta.graceDay}th. Your balance is now ${money(balance(S,u.id))}.`)}});if(n)log(S,`Late fee of ${money(S.meta.lateFee)} posted to ${n} unit${n>1?'s':''}.`)}
   if(day>=2){let n=0;S.units.forEach(u=>{const b=balance(S,u.id);if(b>0){n++;sysMsg(S,u.id,day<=S.meta.graceDay?`Reminder: ${money(b)} is due for ${periodName(per)}. Pay by the ${S.meta.graceDay}th to avoid a ${money(S.meta.lateFee)} late fee.`:`Your rent is past due. Balance owed: ${money(b)}. Please pay today or message management to set up a plan.`)}});if(n)log(S,`Daily rent reminder sent to ${n} resident${n>1?'s':''}.`)}
-  let esc2=0;S.requests.forEach(r=>{if(r.status==='New'&&!r.escalated&&r.created<addDays(nd,-1)){r.escalated=true;esc2++}});
+  let esc2=0;S.requests.forEach(r=>{if(r.status==='New'&&!r.escalated&&r.created<addDays(nd,-1)){r.escalated=true;esc2++;hist(S,r,'system','Escalated to management: not acknowledged within one business day')}});
   if(esc2)log(S,`${esc2} maintenance request${esc2>1?'s':''} escalated: not acknowledged within one business day.`);
 }
 
 /* ---------- storage: shared db, else this browser, else memory ---------- */
 const STANDALONE=true;
 let S=null,db=null,mode='memory',downloads=null,writing=Promise.resolve();
-const ui={role:'resident',unit:'A104',worker:'w1',tab:{resident:'home',manager:'overview',worker:'jobs'},thread:null,q:''};
+const ui={role:'resident',unit:'A104',worker:'w1',tab:{resident:'home',manager:'overview',worker:'jobs'},thread:null,q:'',cq:'',tenant:'A104',wl:'all',af:'all',group:'room'};
 try{Object.assign(ui,JSON.parse(localStorage.getItem('rl-ui')||'{}'))}catch(e){}
 const saveUI=()=>{try{localStorage.setItem('rl-ui',JSON.stringify({role:ui.role,unit:ui.unit,worker:ui.worker,tab:ui.tab}))}catch(e){}};
-let last={};
+let last={},PH={};
+function loadPhotosLocal(){try{PH=JSON.parse(localStorage.getItem('rl-photos')||'{}')||{}}catch(e){PH={}}}
+async function savePhoto(data){const id=uid('ph');PH[id]=data;
+  if(mode==='db'){try{await db.doc('rlp/'+id).set({data})}catch(e){toast('Photo could not be saved to the database')}}
+  else if(mode==='local'){try{localStorage.setItem('rl-photos',JSON.stringify(PH))}catch(e){toast('Browser storage is full: the photo shows until you close the page')}}
+  return id}
+function clearPhotos(){const ids=Object.keys(PH);PH={};if(mode==='db'){(async()=>{for(const id of ids){try{await db.doc('rlp/'+id).delete()}catch(e){}}})()}else{try{localStorage.removeItem('rl-photos')}catch(e){}}}
+async function readImg(file){const url=URL.createObjectURL(file);try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+  const k=Math.min(1,800/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.naturalWidth*k));c.height=Math.max(1,Math.round(img.naturalHeight*k));
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.72)}finally{URL.revokeObjectURL(url)}}
 function persist(){
   const ch=KEYS.filter(k=>JSON.stringify(S[k])!==last[k]);ch.forEach(k=>last[k]=JSON.stringify(S[k]));
   if(mode==='db'){writing=writing.then(async()=>{for(const k of ch){try{await db.doc('rl/'+k).set(k==='meta'?S.meta:{items:S[k]})}catch(e){storeNote('Could not save to the shared database ('+(e&&e.code||'error')+'). Changes stay on this screen.');}}})}
@@ -244,7 +279,7 @@ function persist(){
 }
 function storeNote(t){const e=$('#store');if(t){e.textContent=t;e.hidden=false}else e.hidden=true}
 function commit(msg){persist();render();if(msg)toast(msg)}
-function loadLocal(){try{const j=localStorage.getItem('rl-data');if(j){S=JSON.parse(j);mode='local'}}catch(e){}if(!S){S=seed();try{localStorage.setItem('rl-data',JSON.stringify(S));mode='local'}catch(e){mode='memory'}}
+function loadLocal(){loadPhotosLocal();try{const j=localStorage.getItem('rl-data');if(j){S=normalize(JSON.parse(j));mode='local'}}catch(e){}if(!S){S=seed();try{localStorage.setItem('rl-data',JSON.stringify(S));mode='local'}catch(e){mode='memory'}}
   KEYS.forEach(k=>last[k]=JSON.stringify(S[k]));storeNote(mode==='local'?(STANDALONE?'Demo data is saved in this browser. Use Manager › Settings › Reset demo data to start over.':'Saving in this browser only: the shared database is not available in this view.'):'Data lives only on this screen and resets when you close it.');render()}
 async function boot(){
   if(STANDALONE||!window.claude||!window.claude.use){loadLocal();return}
@@ -252,15 +287,17 @@ async function boot(){
   try{downloads=await window.claude.use('downloads')}catch(e){downloads=null}
   if(!db){loadLocal();return}
   let done=false;const timer=setTimeout(()=>{if(!done){done=true;db=null;loadLocal()}},10000);
+  db.collection('rlp').onSnapshot(snap=>{let added=false;snap.docs.forEach(d=>{const v=d.data();if(v&&typeof v.data==='string'&&v.data.startsWith('data:image/')&&!PH[d.id]){PH[d.id]=v.data;added=true}});if(added&&S)render()},()=>{});
   db.collection('rl').onSnapshot(snap=>{
     if(snap.metadata.fromCache&&snap.empty)return;
     if(!done){done=true;clearTimeout(timer)}
     if(mode!=='db'&&mode!=='memory')return;
     if(snap.empty){S=seed();mode='db';last={};persist();storeNote('');render();return}
     if(snap.metadata.hasPendingWrites&&S)return;
-    const n=S||{};snap.docs.forEach(d=>{const v=d.data();if(!v)return;n[d.id]=d.id==='meta'?{...v}:JSON.parse(JSON.stringify(v.items||[]))});
+    let changed=!S;const n=S||{};snap.docs.forEach(d=>{const v=d.data();if(!v||!KEYS.includes(d.id))return;const val=d.id==='meta'?{...v}:JSON.parse(JSON.stringify(v.items||[]));const j=JSON.stringify(val);if(j!==last[d.id]){n[d.id]=val;last[d.id]=j;changed=true}});
+    if(!changed)return;
     if(!n.meta){n.meta=seed().meta}KEYS.forEach(k=>{if(!n[k])n[k]=[]});
-    S=n;mode='db';KEYS.forEach(k=>last[k]=JSON.stringify(S[k]));storeNote('');render();
+    S=normalize(n);mode='db';persist();storeNote('');render();
   },err=>{if(!done){done=true;clearTimeout(timer)}db=null;if(!S)loadLocal();else{mode='memory';storeNote('Lost the connection to the shared database. Changes now stay on this screen only.')}});
 }
 
@@ -268,9 +305,9 @@ async function boot(){
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{ui.role=b.dataset.role;ui.thread=null;saveUI();render()}));
 $('#whoSel').addEventListener('change',e=>{if(ui.role==='resident')ui.unit=e.target.value;else ui.worker=e.target.value;ui.thread=null;saveUI();render()});
 $('#nextDay').addEventListener('click',()=>{if(!S)return;advance(S);commit('Moved to '+nice(S.meta.today)+'. Daily automation ran: see the automation log.')});
-const TABS={resident:[['home','Home'],['pay','Payments'],['maint','Maintenance'],['msgs','Messages']],
-  manager:[['overview','Overview'],['sheet','Rent sheet'],['ledger','Payments'],['maint','Maintenance'],['inbox','Inbox'],['workers','Workers'],['log','Automation log'],['settings','Settings']],
-  worker:[['jobs','My jobs'],['done','Completed'],['contacts','Contacts']]};
+const TABS={resident:[['home','Home'],['pay','Payments'],['maint','Maintenance'],['activity','Activity log'],['msgs','Messages']],
+  manager:[['overview','Overview'],['sheet','Rent sheet'],['ledger','Payments'],['tenants','Tenant rent logs'],['maint','Maintenance'],['worklog','Work log'],['inbox','Inbox'],['contacts','Contacts'],['log','Automation log'],['settings','Settings']],
+  worker:[['jobs','My jobs'],['joblog','Job log by room'],['done','Completed'],['contacts','Contacts']]};
 function badges(){
   if(ui.role==='resident')return{msgs:S.threads.filter(t=>t.unit===ui.unit&&t.unreadRes).length};
   if(ui.role==='manager')return{inbox:S.threads.filter(t=>t.unreadMgr).length,maint:S.requests.filter(r=>r.status==='New').length};
@@ -297,10 +334,14 @@ const reqPill=r=>pill(r.status+(r.escalated&&r.status==='New'?' · overdue':''),
 const prio=p=>p==='Emergency'?pill('Emergency','p-red'):p==='High'?pill('High','p-warn'):'';
 const payPill=p=>pill(p.status[0].toUpperCase()+p.status.slice(1),{settled:'p-ok',pending:'p-sl',failed:'p-red',reversed:'p-mute'}[p.status]);
 function chat(t,me){return `<div class="chat" id="chatBox">${t.msgs.map(m=>`<div class="msg ${m.from===me?'me':m.from==='system'?'sys':''}">${m.from==='system'?'<b>Rent Link automatic message</b><br>':''}${esc(m.text)}<div class="t">${m.from==='manager'?'Management · ':m.from==='resident'&&me!=='resident'?'Resident · ':''}${short(m.d)}, ${esc(m.t)}</div></div>`).join('')}</div>`}
-function reqItem(r,actions){const u=S.units.find(x=>x.id===r.unit);return `<div class="item"><div class="row sp"><h4>${esc(r.title)}</h4><div class="row">${prio(r.priority)}${reqPill(r)}</div></div>
-<div class="note">Unit ${esc(r.unit)}${u?' · '+esc(u.resident):''} · ${esc(r.cat)} · opened ${short(r.created)}${r.assigned?' · '+esc(wName(S,r.assigned)):''}${r.cost?' · cost '+money(r.cost):''}</div>
-<p style="margin:8px 0">${esc(r.desc)}</p>${r.photo?`<div class="note">Photo attached: ${esc(r.photo)}</div>`:''}
-${r.notes.length?`<div class="note">${r.notes.map(n=>`${short(n.d)} · ${esc(n.by)}: ${esc(n.text)}`).join('<br>')}</div>`:''}${actions||''}</div>`}
+function photoTag(id){const s=PH[id];return typeof s==='string'&&s.startsWith('data:image/')?`<button class="ph" data-act="viewPhoto" data-id="${esc(id)}" aria-label="Open photo"><img src="${esc(s)}" alt="Photo"></button>`:'<span class="pill p-mute" style="margin:6px 6px 0 0">Photo loading</span>'}
+const roleTag=h=>{const m={resident:['Resident','p-red'],manager:['Management','p-sl'],worker:['Maintenance','p-ok'],system:['Automatic','p-mute']}[h.role]||['','p-mute'];return `<span class="who-tag pill ${m[1]}">${m[0]}</span>`};
+function histList(r){return `<ol class="hist">${(r.history||[]).map(h=>`<li class="h-${esc(h.role)}"><div class="note">${roleTag(h)}${short(h.d)}, ${esc(h.t)} · <b>${esc(h.by)}</b></div><div>${esc(h.text)}</div>${h.photo?photoTag(h.photo):''}</li>`).join('')}</ol>`}
+const stepsBar=r=>{const i=STEPS.indexOf(r.status);return `<div class="steps">${STEPS.map((s,k)=>`<span class="${k<=i?'on':''}">${s}</span>`).join('')}</div>`};
+function reqItem(r,actions,openH){const u=S.units.find(x=>x.id===r.unit),ph=(r.history||[]).filter(h=>h.photo);return `<div class="item"><div class="row sp"><h4>${esc(r.title)}</h4><div class="row">${prio(r.priority)}${reqPill(r)}</div></div>
+<div class="note">Unit ${esc(r.unit)}${u?' · '+esc(u.resident):''} · ${esc(r.room||'Other')} · ${esc(r.cat)} · opened ${short(r.created)}${r.assigned?' · '+esc(wName(S,r.assigned)):''}${r.cost?' · cost '+money(r.cost):''}</div>
+<p style="margin:8px 0">${esc(r.desc)}</p>${ph.length?`<div class="phs">${ph.map(h=>photoTag(h.photo)).join('')}</div>`:''}
+<details class="hx"${openH?' open':''}><summary>Request log (${(r.history||[]).length} entries)</summary>${histList(r)}</details>${actions||''}</div>`}
 
 /* ---------- views ---------- */
 const V={};
@@ -311,7 +352,7 @@ V.resident_home=()=>{
 <div class="hero"><div class="panel"><div class="row sp"><span class="kpi"><span class="l">Balance due</span></span>${pill(st.t,st.c)}</div>
 <div class="big" style="margin:10px 0 16px">${money(Math.max(b,0))}</div>${b<0?`<p class="note">You have a credit of ${money(-b)}.</p>`:''}
 <div class="row"><button class="btn pri" data-act="payOpen"${b<=0?' disabled':''}>Pay rent</button><button class="btn" data-go="maint">Request maintenance</button><button class="btn" data-go="msgs">Message management</button></div></div>
-<div class="grid"><div class="card"><h3>Open maintenance</h3>${open.length?open.map(r=>`<div class="row sp" style="margin-top:8px"><span>${esc(r.title)}</span>${reqPill(r)}</div>`).join(''):'<p class="note">Nothing open.</p>'}</div>
+<div class="grid"><div class="card"><div class="row sp"><h3>Open maintenance</h3><button class="btn sm" data-go="activity">Activity log</button></div>${open.length?open.map(r=>`<div class="row sp" style="margin-top:8px"><span>${esc(r.title)}</span>${reqPill(r)}</div>`).join(''):'<p class="note">Nothing open.</p>'}</div>
 <div class="card"><h3>New messages</h3>${unread.length?unread.map(t=>`<div style="margin-top:8px"><b>${esc(t.subject)}</b><div class="note">${esc(t.msgs[t.msgs.length-1].text.slice(0,110))}</div></div>`).join(''):'<p class="note">You are all caught up.</p>'}</div></div></div>`};
 V.resident_pay=()=>{
   const u=S.units.find(x=>x.id===ui.unit);
@@ -324,13 +365,25 @@ V.resident_maint=()=>{
   return `<div class="grid g2"><div class="panel"><h2 style="margin-bottom:14px">Report a problem</h2><form id="reqForm">
 <div class="f"><label for="rc">Category</label><select class="in" id="rc">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></div>
 <div class="suggest" id="sugBox"></div>
+<div class="f"><label for="rr">Room</label><select class="in" id="rr">${ROOMS.map(c=>`<option>${c}</option>`).join('')}</select></div>
 <div class="f"><label for="rt">What is wrong?</label><input type="text" id="rt" required maxlength="80" placeholder="Leaking faucet in bathroom"></div>
 <div class="f"><label for="rd">Details</label><textarea id="rd" maxlength="600" placeholder="Where is it, when did it start, anything you tried"></textarea></div>
 <div class="f"><label for="rp">How urgent?</label><select class="in" id="rp"><option>Normal</option><option>High</option><option>Emergency</option></select></div>
 <div class="f" id="emerg" hidden><div class="banner" style="margin:0;background:var(--redbg)"><b>Emergency?</b> For fire, gas smell, or flooding call 911 first. Then call the on-call line, (555) 014-7700. Rent Link also alerts the on-call worker.</div></div>
-<div class="f"><label for="rph">Photo (optional)</label><input type="file" id="rph" accept="image/*"><div class="note">Demo keeps the file name only.</div></div>
+<div class="f"><label for="rph">Photo (optional)</label><input type="file" id="rph" accept="image/*"><div class="note">Shrunk to a small copy and added to the request log.</div></div>
 <button class="btn pri" type="submit">Submit request</button></form></div>
-<div><h2 style="margin-bottom:14px">My requests</h2><div class="list">${mine.length?mine.map(r=>reqItem(r)).join(''):'<div class="empty">No requests yet.</div>'}</div></div></div>`};
+<div><h2 style="margin-bottom:14px">My requests</h2><div class="list">${mine.length?mine.map(r=>reqItem(r,r.status!=='Completed'?`<div class="row" style="margin-top:8px"><button class="btn sm" data-act="comment" data-id="${esc(r.id)}">Add comment or photo</button></div>`:'')).join(''):'<div class="empty">No requests yet.</div>'}</div></div></div>`};
+V.resident_activity=()=>{const u=S.units.find(x=>x.id===ui.unit),f=ui.af||'all',reqs=S.requests.filter(r=>r.unit===u.id),ev=[];
+  reqs.forEach(r=>(r.history||[]).forEach(h=>ev.push({k:'maint',d:h.d,t:h.t,role:h.role,by:h.role==='resident'?'You':h.by,title:'Maintenance · '+r.title,text:h.text,photo:h.photo,r})));
+  S.threads.filter(t=>t.unit===u.id).forEach(t=>t.msgs.forEach(m=>ev.push({k:m.from==='system'?'notice':'msg',d:m.d,t:m.t,role:m.from==='manager'?'manager':m.from,by:m.from==='resident'?'You':m.from==='manager'?'Management':'Rent Link',title:(m.from==='system'?'Notice · ':'Message · ')+t.subject,text:m.text})));
+  S.payments.filter(p=>p.unit===u.id).forEach(p=>ev.push({k:'pay',d:p.date,t:'',role:'resident',by:'You',title:'Payment · '+p.receipt,text:`${money(p.amount)} by ${p.method} · ${p.status}`}));
+  ev.forEach((e,i)=>e.i=i);const list=ev.filter(e=>f==='all'||e.k===f).sort((a,b)=>b.d.localeCompare(a.d)||tm(b.t)-tm(a.t)||b.i-a.i);const days=[...new Set(list.map(e=>e.d))];
+  const F=[['all','Everything'],['maint','Maintenance'],['msg','Messages'],['notice','Notices'],['pay','Payments']];
+  return `<h2 style="margin-bottom:6px">Activity log</h2><p class="note" style="margin:0 0 16px">Everything you sent and everything management, workers or Rent Link sent back, newest first.</p>
+<div class="panel" style="margin-bottom:18px"><h3 style="margin-bottom:8px">Your maintenance requests</h3>${reqs.map(r=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row sp"><b>${esc(r.title)}</b>${reqPill(r)}</div><div class="note">${esc(r.room||'Other')} · ${esc(r.cat)} · opened ${short(r.created)}${r.assigned?' · '+esc(wName(S,r.assigned)):''}</div>${stepsBar(r)}</div>`).join('')||'<p class="note">No requests yet.</p>'}</div>
+<div class="chips" role="group" aria-label="Show">${F.map(([k,l])=>`<button data-act="af" data-k="${k}" aria-pressed="${f===k}">${l}</button>`).join('')}</div>
+${days.map(d=>`<div class="day">${nice(d)}</div><div class="list">${list.filter(e=>e.d===d).map(e=>`<div class="item"><div class="row sp"><b>${esc(e.title)}</b>${e.r?reqPill(e.r):''}</div><div class="note" style="margin:2px 0 6px">${roleTag(e)}${e.t?esc(e.t)+' · ':''}${esc(e.by)}</div><div>${esc(e.text)}</div>${e.photo?photoTag(e.photo):''}</div>`).join('')}</div>`).join('')||'<div class="empty">Nothing here yet.</div>'}`};
+
 V.resident_msgs=()=>threadsView(S.threads.filter(t=>t.unit===ui.unit),'resident');
 function threadsView(list,me){
   const q=ui.q.toLowerCase();
@@ -374,18 +427,40 @@ V.manager_maint=()=>{const g=s=>S.requests.filter(r=>s.includes(r.status));
   const act=r=>{if(r.status==='Completed')return '';const s=suggest(S,r.unit,r.cat);
     return `<div class="suggest"><div class="row sp"><span>${s?`Suggested: <b>${esc(wName(S,s.id))}</b> <span class="note">(${esc(s.why)})</span>`:'No matching worker on file.'}</span></div>
 <div class="row" style="margin-top:8px"><select class="in" data-assign="${esc(r.id)}" style="max-width:280px" aria-label="Assign worker"><option value="">Choose worker…</option>${S.workers.map(w=>`<option value="${esc(w.id)}"${(r.assigned||s?.id)===w.id?' selected':''}>${esc(w.name)} · ${esc(w.trades.join(', '))}</option>`).join('')}</select>
-<button class="btn sm sl" data-act="assign" data-id="${esc(r.id)}">${r.assigned?'Reassign':'Assign'}</button><select class="in" data-prio="${esc(r.id)}" style="max-width:150px" aria-label="Priority">${['Normal','High','Emergency'].map(p=>`<option${p===r.priority?' selected':''}>${p}</option>`).join('')}</select></div></div>`};
+<button class="btn sm sl" data-act="assign" data-id="${esc(r.id)}">${r.assigned?'Reassign':'Assign'}</button><button class="btn sm" data-act="comment" data-id="${esc(r.id)}">Comment</button><select class="in" data-prio="${esc(r.id)}" style="max-width:150px" aria-label="Priority">${['Normal','High','Emergency'].map(p=>`<option${p===r.priority?' selected':''}>${p}</option>`).join('')}</select></div></div>`};
   return `<h2 style="margin-bottom:14px">Maintenance requests</h2><div class="grid g2">
 <div><h3 style="margin-bottom:10px">New · needs a worker (${g(['New']).length})</h3><div class="list">${g(['New']).map(r=>reqItem(r,act(r))).join('')||'<div class="empty">Nothing waiting.</div>'}</div>
 <h3 style="margin:20px 0 10px">In progress (${g(['Assigned','Acknowledged','In progress']).length})</h3><div class="list">${g(['Assigned','Acknowledged','In progress']).map(r=>reqItem(r,act(r))).join('')||'<div class="empty">None.</div>'}</div></div>
 <div><h3 style="margin-bottom:10px">Completed (${g(['Completed']).length})</h3><div class="list">${g(['Completed']).map(r=>reqItem(r)).join('')||'<div class="empty">None yet.</div>'}</div>
 <p class="note">Total repair cost recorded: ${money(sum(S.requests.map(r=>({amount:r.cost||0}))))}</p></div></div>`};
 V.manager_inbox=()=>threadsView(S.threads,'manager');
-V.manager_workers=()=>`<div class="row sp" style="margin-bottom:14px"><h2>Workers and vendors</h2><div class="row"><button class="btn" data-act="csv" data-k="workers">Export CSV</button><button class="btn pri" data-act="workerForm">Add worker</button></div></div>
-<div class="grid g2">${S.workers.map(w=>{const jobs=S.requests.filter(r=>r.assigned===w.id);return `<div class="card"><div class="row sp"><h3>${esc(w.name)}</h3>${w.onCall?pill('On call','p-red'):''}</div><div class="note">${esc(w.company)}</div>
-<p style="margin:8px 0">${esc(w.trades.join(', '))} · Building ${esc(w.areas.join(' and '))}</p><div>${esc(w.phone)} · ${esc(w.email)}</div>
-<div class="note" style="margin-top:6px">${jobs.filter(r=>r.status!=='Completed').length} open · ${jobs.filter(r=>r.status==='Completed').length} completed</div>
-<div class="row" style="margin-top:10px"><button class="btn sm" data-act="workerForm" data-id="${esc(w.id)}">Edit</button></div></div>`}).join('')}</div>`;
+function tenantLedger(id){const ev=[...unitCharges(S,id).map(c=>({d:c.date,o:0,desc:c.type+' · '+periodName(c.period),ch:c.amount,pa:0,st:''})),...S.payments.filter(p=>p.unit===id).map(p=>({d:p.date,o:1,desc:'Payment '+p.receipt+' · '+p.method,ch:0,pa:p.amount,st:p.status}))].sort((a,b)=>a.d.localeCompare(b.d)||a.o-b.o);
+  let bal=0;ev.forEach(e=>{const counts=!e.st||e.st==='settled'||e.st==='pending';bal+=e.ch-(counts?e.pa:0);e.bal=Math.round(bal*100)/100});return ev}
+function worklogRows(w){const out=[];S.requests.filter(r=>r.assigned&&(w==='all'||r.assigned===w)).forEach(r=>(r.history||[]).forEach(h=>out.push({...h,r,i:out.length})));return out.sort((a,b)=>b.d.localeCompare(a.d)||tm(b.t)-tm(a.t)||b.i-a.i)}
+V.manager_tenants=()=>{if(!S.units.some(u=>u.id===ui.tenant))ui.tenant=S.units[0].id;const u=S.units.find(x=>x.id===ui.tenant),st=status(S,u.id),led=tenantLedger(u.id);
+  const paid=sum(S.payments.filter(p=>p.unit===u.id&&(p.status==='settled'||p.status==='pending'))),fees=sum(unitCharges(S,u.id).filter(c=>c.type==='Late fee')),reqs=S.requests.filter(r=>r.unit===u.id);
+  return `<div class="row sp" style="margin-bottom:14px"><h2>Tenant rent logs</h2><button class="btn sl" data-act="csv" data-k="tenant">Export ${esc(u.id)} log</button></div>
+<div class="inbox"><div class="tlist">${S.units.map(x=>{const s=status(S,x.id);return `<button class="th" data-tenant="${esc(x.id)}" aria-current="${x.id===u.id}"><div class="row sp"><b>${esc(x.id)} · ${esc(x.resident)}</b>${pill(s.t,s.c)}</div><div class="note">Balance ${money(balance(S,x.id))}</div></button>`}).join('')}</div>
+<div class="card"><div class="row sp"><div><h3>Unit ${esc(u.id)} · ${esc(u.resident)}</h3><div class="note">${esc(u.phone)} · ${esc(u.email)} · lease since ${nice(u.lease)} · rent ${money(u.rent)} a month</div></div>${pill(st.t,st.c)}</div>
+<div class="grid g4" style="margin:14px 0"><div class="kpi"><div class="v">${money(balance(S,u.id))}</div><div class="l">Balance now</div></div><div class="kpi"><div class="v">${money(paid)}</div><div class="l">Paid to date</div></div><div class="kpi"><div class="v">${money(fees)}</div><div class="l">Late fees charged</div></div></div>
+<div class="scroll"><table style="min-width:640px"><thead><tr><th>Date</th><th>Entry</th><th>Status</th><th class="n">Charge</th><th class="n">Payment</th><th class="n">Balance</th></tr></thead><tbody>
+${[...led].reverse().map(e=>`<tr><td style="white-space:nowrap">${short(e.d)}</td><td>${esc(e.desc)}</td><td>${e.st?payPill({status:e.st}):''}</td><td class="n">${e.ch?money(e.ch):''}</td><td class="n">${e.pa?money(e.pa):''}</td><td class="n"><b>${money(e.bal)}</b></td></tr>`).join('')}</tbody></table></div>
+<h3 style="margin:20px 0 8px">Maintenance from this unit (${reqs.length})</h3>${reqs.map(r=>`<div class="row sp" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${short(r.created)} · ${esc(r.room||'Other')} · ${esc(r.title)}</span>${reqPill(r)}</div>`).join('')||'<p class="note">None.</p>'}</div></div>`};
+V.manager_worklog=()=>{const w=ui.wl||'all',rows=worklogRows(w),ws=w==='all'?S.workers:S.workers.filter(x=>x.id===w);
+  return `<div class="row sp" style="margin-bottom:6px"><h2>Work log</h2><div class="row"><select class="in" id="wlSel" style="max-width:280px" aria-label="Worker"><option value="all">All workers</option>${S.workers.map(x=>`<option value="${esc(x.id)}"${x.id===w?' selected':''}>${esc(x.name)}</option>`).join('')}</select><button class="btn sl" data-act="csv" data-k="worklog">Export CSV</button></div></div>
+<p class="note" style="margin:0 0 14px">Every entry on requests assigned to ${w==='all'?'your workers':esc(wName(S,w))}: assignments, status changes, comments and photos.</p>
+<div class="grid g4" style="margin-bottom:18px">${ws.map(x=>{const j=S.requests.filter(r=>r.assigned===x.id);return `<div class="card"><b>${esc(x.name)}</b><div class="note">${esc(x.trades.join(', '))}</div><div style="margin-top:6px">${j.filter(r=>r.status!=='Completed').length} open · ${j.filter(r=>r.status==='Completed').length} done · ${money(sum(j.map(r=>({amount:r.cost||0}))))}</div></div>`}).join('')}</div>
+${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Worker</th><th>Unit · room</th><th>Request</th><th>Entry</th></tr></thead><tbody>${rows.map(e=>`<tr><td style="white-space:nowrap">${short(e.d)}, ${esc(e.t)}</td><td>${esc(wName(S,e.r.assigned))}</td><td>${esc(e.r.unit)} · ${esc(e.r.room||'Other')}</td><td>${esc(e.r.title)} ${reqPill(e.r)}</td><td>${roleTag(e)}<b>${esc(e.by)}:</b> ${esc(e.text)}${e.photo?`<div>${photoTag(e.photo)}</div>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No assigned work yet.</div>'}`};
+V.manager_contacts=()=>{const q=(ui.cq||'').toLowerCase(),hit=s=>!q||s.toLowerCase().includes(q);
+  const us=S.units.filter(u=>hit([u.id,u.resident,u.phone,u.email].join(' '))),wk=S.workers.filter(w=>hit([w.name,w.company,w.trades.join(' '),w.phone,w.email].join(' ')));
+  return `<div class="row sp" style="margin-bottom:14px"><h2>Contacts</h2><div class="row"><input type="search" id="cq" placeholder="Search name, unit, trade, phone" value="${esc(ui.cq||'')}" style="max-width:280px"><button class="btn" data-act="csv" data-k="contacts">Export CSV</button><button class="btn pri" data-act="workerForm">Add worker</button></div></div>
+<h3 style="margin-bottom:10px">Maintenance workers and vendors (${wk.length})</h3>
+<div class="grid g2" style="margin-bottom:24px">${wk.map(w=>{const jobs=S.requests.filter(r=>r.assigned===w.id);return `<div class="card"><div class="row sp"><h3>${esc(w.name)}</h3>${w.onCall?pill('On call','p-red'):''}</div><div class="note">${esc(w.company)} · ${esc(w.trades.join(', '))} · Building ${esc(w.areas.join(' and '))}</div>
+<p style="margin:8px 0">${esc(w.phone)}<br>${esc(w.email)}</p><div class="note">${jobs.filter(r=>r.status!=='Completed').length} open · ${jobs.filter(r=>r.status==='Completed').length} completed</div>
+<div class="row" style="margin-top:10px"><button class="btn sm" data-act="workerForm" data-id="${esc(w.id)}">Edit</button></div></div>`}).join('')||'<div class="empty">No matches.</div>'}</div>
+<h3 style="margin-bottom:10px">Residents (${us.length})</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Unit</th><th>Resident</th><th>Phone</th><th>Email</th><th>Rent status</th></tr></thead><tbody>${us.map(u=>{const s=status(S,u.id);return `<tr><td><b>${esc(u.id)}</b></td><td>${esc(u.resident)}</td><td style="white-space:nowrap">${esc(u.phone)}</td><td>${esc(u.email)}</td><td>${pill(s.t,s.c)}</td></tr>`}).join('')}</tbody></table></div>
+<p class="note" style="margin-top:16px">Management office: (555) 014-7700 · office@example.com · after-hours on-call: (555) 014-7700, option 2</p>`};
 V.manager_log=()=>`<h2 style="margin-bottom:6px">Automation log</h2><p class="note" style="margin:0 0 14px">Everything Rent Link did on its own or recorded. Press Next day to run the daily job.</p>
 <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Time</th><th>Event</th></tr></thead><tbody>${S.log.map(l=>`<tr><td style="white-space:nowrap">${short(l.d)}</td><td style="white-space:nowrap">${esc(l.t)}</td><td>${esc(l.text)}</td></tr>`).join('')}</tbody></table></div>`;
 V.manager_settings=()=>`<h2 style="margin-bottom:14px">Settings</h2><div class="grid g2"><form class="panel" id="setForm">
@@ -399,7 +474,14 @@ V.manager_settings=()=>`<h2 style="margin-bottom:14px">Settings</h2><div class="
 V.worker_jobs=()=>{const w=S.workers.find(x=>x.id===ui.worker);if(!w)return '<div class="empty">No workers on file.</div>';const jobs=S.requests.filter(r=>r.assigned===w.id&&r.status!=='Completed');
   return `<h2 style="margin-bottom:6px">${esc(w.name)}, you have ${jobs.length} open job${jobs.length===1?'':'s'}</h2><p class="note" style="margin:0 0 16px">${esc(w.trades.join(', '))} · Building ${esc(w.areas.join(' and '))}</p>
 <div class="list">${jobs.map(r=>{const u=S.units.find(x=>x.id===r.unit);const next={Assigned:'Acknowledge',Acknowledged:'Start work','In progress':'Complete'}[r.status];
-  return reqItem(r,`<div class="suggest">Resident: <b>${esc(u?.resident)}</b> · Unit ${esc(r.unit)} · ${esc(u?.phone)}</div><div class="row"><button class="btn sl" data-act="wstep" data-id="${esc(r.id)}">${next}</button><button class="btn" data-act="wnote" data-id="${esc(r.id)}">Add note</button></div>`)}).join('')||'<div class="empty">No open jobs. Nice.</div>'}</div>`};
+  return reqItem(r,`<div class="suggest">Resident: <b>${esc(u?.resident)}</b> · Unit ${esc(r.unit)} · ${esc(u?.phone)}</div><div class="row"><button class="btn sl" data-act="wstep" data-id="${esc(r.id)}">${next}</button><button class="btn" data-act="comment" data-id="${esc(r.id)}">Add comment or photo</button></div>`)}).join('')||'<div class="empty">No open jobs. Nice.</div>'}</div>`};
+V.worker_joblog=()=>{const w=S.workers.find(x=>x.id===ui.worker);if(!w)return '<div class="empty">No workers on file.</div>';const g=ui.group==='unit'?'unit':'room',jobs=S.requests.filter(r=>r.assigned===w.id);
+  const keys=g==='room'?[...ROOMS,...new Set(jobs.map(r=>r.room).filter(x=>!ROOMS.includes(x)))].filter(k=>jobs.some(r=>(r.room||'Other')===k)):[...new Set(jobs.map(r=>r.unit))].sort();
+  const act=r=>r.status==='Completed'?'':`<div class="row" style="margin-top:8px"><button class="btn sm" data-act="comment" data-id="${esc(r.id)}">Add comment or photo</button></div>`;
+  return `<h2 style="margin-bottom:6px">Job log</h2><p class="note" style="margin:0 0 12px">Every request management assigned to ${esc(w.name)}, with comments and photos, grouped by ${g}.</p>
+<div class="chips" role="group" aria-label="Group by"><button data-act="grp" data-k="room" aria-pressed="${g==='room'}">By room</button><button data-act="grp" data-k="unit" aria-pressed="${g==='unit'}">By unit</button></div>
+${keys.map(k=>{const list=jobs.filter(r=>g==='room'?(r.room||'Other')===k:r.unit===k);return `<h3 style="margin:18px 0 10px">${g==='unit'?'Unit ':''}${esc(k)} <span class="note">(${list.length})</span></h3><div class="list">${list.map(r=>reqItem(r,act(r),true)).join('')}</div>`}).join('')||'<div class="empty">Nothing assigned yet.</div>'}`};
+
 V.worker_done=()=>{const jobs=S.requests.filter(r=>r.assigned===ui.worker&&r.status==='Completed');return `<h2 style="margin-bottom:14px">Completed jobs</h2><div class="list">${jobs.map(r=>reqItem(r)).join('')||'<div class="empty">None yet.</div>'}</div>`};
 V.worker_contacts=()=>`<h2 style="margin-bottom:14px">Contacts</h2><div class="grid g2"><div class="card"><h3>Management office</h3><p>(555) 014-7700 · office@example.com<br>On-call line after hours: (555) 014-7700, option 2</p></div>
 ${S.workers.filter(w=>w.id!==ui.worker).map(w=>`<div class="card"><h3>${esc(w.name)}</h3><p>${esc(w.trades.join(', '))}<br>${esc(w.phone)}</p></div>`).join('')}</div>`;
@@ -428,14 +510,18 @@ A.offline=()=>open(`<h3 style="margin-bottom:12px">Record offline payment</h3><f
 A.fail=id=>{const p=S.payments.find(x=>x.id===id);p.status='failed';log(S,`Payment ${p.receipt} for ${p.unit} marked failed; balance restored.`);sysMsg(S,p.unit,`Your payment ${p.receipt} of ${money(p.amount)} did not go through. Your balance is ${money(balance(S,p.unit))}.`);commit('Payment marked failed')};
 A.reverse=id=>{const p=S.payments.find(x=>x.id===id);p.status='reversed';log(S,`Payment ${p.receipt} for ${p.unit} reversed.`);commit('Payment reversed')};
 A.assign=id=>{const r=S.requests.find(x=>x.id===id),w=document.querySelector(`[data-assign="${id}"]`).value;if(!w){toast('Choose a worker first');return}
-  r.assigned=w;if(r.status==='New')r.status='Assigned';r.escalated=false;log(S,`${r.unit} "${r.title}" assigned to ${wName(S,w)}${w===r.suggested?' (system suggestion)':''}.`);commit('Assigned to '+wName(S,w))};
+  r.assigned=w;if(r.status==='New')r.status='Assigned';r.escalated=false;hist(S,r,'manager',`Assigned to ${wName(S,w)}${w===r.suggested?' (system suggestion)':''}`);log(S,`${r.unit} "${r.title}" assigned to ${wName(S,w)}${w===r.suggested?' (system suggestion)':''}.`);commit('Assigned to '+wName(S,w))};
 A.toggleThread=id=>{const t=S.threads.find(x=>x.id===id);t.status=t.status==='Open'?'Closed':'Open';commit()};
 A.newThread=()=>open(`<h3 style="margin-bottom:12px">Message management</h3><form id="ntForm"><div class="f"><label for="ns">Subject</label><input type="text" id="ns" required maxlength="80"></div>
 <div class="f"><label for="nm">Message</label><textarea id="nm" required maxlength="800"></textarea></div><div class="row" style="justify-content:flex-end"><button class="btn" type="button" data-close>Cancel</button><button class="btn pri" type="submit">Send</button></div></form>`);
 A.wstep=id=>{const r=S.requests.find(x=>x.id===id),w=wName(S,r.assigned);
-  if(r.status==='In progress'){open(`<h3 style="margin-bottom:12px">Complete job</h3><form id="doneForm" data-id="${esc(id)}"><div class="f"><label for="dn">What did you do?</label><textarea id="dn" required maxlength="400"></textarea></div><div class="f"><label for="dc">Parts and labor cost ($)</label><input type="number" id="dc" min="0" step="0.01" value="0"></div><div class="row" style="justify-content:flex-end"><button class="btn" type="button" data-close>Cancel</button><button class="btn sl" type="submit">Mark completed</button></div></form>`);return}
-  r.status=r.status==='Assigned'?'Acknowledged':'In progress';log(S,`${w} set ${r.unit} "${r.title}" to ${r.status}.`);commit(r.status)};
-A.wnote=id=>open(`<h3 style="margin-bottom:12px">Add note</h3><form id="noteForm" data-id="${esc(id)}"><div class="f"><label for="wn">Note</label><textarea id="wn" required maxlength="400"></textarea></div><div class="row" style="justify-content:flex-end"><button class="btn" type="button" data-close>Cancel</button><button class="btn sl" type="submit">Save note</button></div></form>`);
+  if(r.status==='In progress'){open(`<h3 style="margin-bottom:12px">Complete job</h3><form id="doneForm" data-id="${esc(id)}"><div class="f"><label for="dn">What did you do?</label><textarea id="dn" required maxlength="400"></textarea></div><div class="f"><label for="dc">Parts and labor cost ($)</label><input type="number" id="dc" min="0" step="0.01" value="0"></div><div class="f"><label for="dph">After photo (optional)</label><input type="file" id="dph" accept="image/*"></div><div class="row" style="justify-content:flex-end"><button class="btn" type="button" data-close>Cancel</button><button class="btn sl" type="submit">Mark completed</button></div></form>`);return}
+  r.status=r.status==='Assigned'?'Acknowledged':'In progress';hist(S,r,'worker',r.status==='Acknowledged'?'Acknowledged the request':'Started work');log(S,`${w} set ${r.unit} "${r.title}" to ${r.status}.`);commit(r.status)};
+A.comment=id=>{const r=S.requests.find(x=>x.id===id);if(!r)return;const who=ui.role==='worker'?'Your comment goes in the request log. Management and the resident can see it.':ui.role==='manager'?'The resident and the assigned worker can see this in the request log.':'Management and the assigned worker can see this in your request log.';
+  open(`<h3 style="margin-bottom:4px">Add to the request log</h3><p class="note" style="margin:0 0 12px">${esc(r.unit)} · ${esc(r.room||'Other')} · ${esc(r.title)}. ${who}</p><form id="cmtForm" data-id="${esc(id)}"><div class="f"><label for="cm">Comment</label><textarea id="cm" maxlength="500" placeholder="${ui.role==='worker'?'Parts ordered, found the leak under the sink…':'Add details or a question'}"></textarea></div>
+<div class="f"><label for="cph">Photo</label><input type="file" id="cph" accept="image/*"></div><div class="row" style="justify-content:flex-end"><button class="btn" type="button" data-close>Cancel</button><button class="btn sl" type="submit">Add to log</button></div></form>`)};
+A.viewPhoto=id=>{const s=PH[id];if(typeof s==='string'&&s.startsWith('data:image/'))open(`<img src="${esc(s)}" alt="Photo" style="width:100%;border-radius:10px;display:block"><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Close</button></div>`)};
+A.af=k=>{ui.af=k;render()};A.grp=k=>{ui.group=k;render()};
 A.workerForm=id=>{const w=S.workers.find(x=>x.id===id)||{name:'',company:'',trades:[],areas:['A','B'],phone:'',email:'',onCall:false};
   open(`<h3 style="margin-bottom:12px">${id?'Edit':'Add'} worker</h3><form id="wForm" data-id="${esc(id||'')}"><div class="f"><label for="wnm">Name</label><input type="text" id="wnm" required value="${esc(w.name)}" maxlength="60"></div>
 <div class="f"><label for="wco">Company</label><input type="text" id="wco" value="${esc(w.company)}" maxlength="60"></div>
@@ -444,15 +530,17 @@ A.workerForm=id=>{const w=S.workers.find(x=>x.id===id)||{name:'',company:'',trad
 <div class="f"><label for="wph">Phone</label><input type="tel" id="wph" value="${esc(w.phone)}" maxlength="30"></div><div class="f"><label for="wem">Email</label><input type="text" id="wem" value="${esc(w.email)}" maxlength="80"></div>
 <div class="f"><label style="font-weight:400"><input type="checkbox" id="woc"${w.onCall?' checked':''}> On call for emergencies</label></div>
 <div class="row" style="justify-content:space-between">${id?`<button class="btn" type="button" data-act="delWorker" data-id="${esc(id)}">Remove</button>`:'<span></span>'}<div class="row"><button class="btn" type="button" data-close>Cancel</button><button class="btn sl" type="submit">Save</button></div></div></form>`)};
-A.delWorker=id=>{S.workers=S.workers.filter(w=>w.id!==id);S.requests.forEach(r=>{if(r.assigned===id&&r.status!=='Completed'){r.assigned='';r.status='New'}});dlg.close();commit('Worker removed')};
+A.delWorker=id=>{S.workers=S.workers.filter(w=>w.id!==id);S.requests.forEach(r=>{if(r.assigned===id&&r.status!=='Completed'){r.assigned='';r.status='New';hist(S,r,'system','Worker removed from the directory; request needs a new assignment')}});dlg.close();commit('Worker removed')};
 A.resetAsk=()=>open(`<h3 style="margin-bottom:12px">Reset demo data?</h3><p>This replaces every payment, request, message and setting with fresh sample data.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn pri" data-act="reset">Reset</button></div>`);
-A.reset=()=>{S=seed();dlg.close();ui.thread=null;commit('Demo data reset to '+nice(S.meta.today))};
+A.reset=()=>{clearPhotos();S=seed();dlg.close();ui.thread=null;commit('Demo data reset to '+nice(S.meta.today))};
 A.csv=async k=>{let rows;
   if(k==='sheet')rows=[['Unit','Resident','Rent','Fees','Paid this month','Balance','Status','Last payment'],...sheetRows().map(r=>[r.u.id,r.u.resident,r.rent,r.fees,r.paid,r.bal,r.st.t,r.lp?r.lp.date:''])];
   else if(k==='ledger')rows=[['Date','Receipt','Unit','Resident','Method','Status','Amount'],...S.payments.map(p=>[p.date,p.receipt,p.unit,S.units.find(u=>u.id===p.unit)?.resident||'',p.method,p.status,p.amount])];
-  else rows=[['Name','Company','Trades','Buildings','Phone','Email','On call'],...S.workers.map(w=>[w.name,w.company,w.trades.join('; '),w.areas.join('; '),w.phone,w.email,w.onCall?'yes':'no'])];
+  else if(k==='tenant')rows=[['Date','Entry','Status','Charge','Payment','Balance'],...tenantLedger(ui.tenant).map(e=>[e.d,e.desc,e.st,e.ch||'',e.pa||'',e.bal])];
+  else if(k==='worklog')rows=[['Date','Time','Worker','Unit','Room','Request','Status','By','Entry'],...worklogRows(ui.wl||'all').map(e=>[e.d,e.t,wName(S,e.r.assigned),e.r.unit,e.r.room,e.r.title,e.r.status,e.by,e.text+(e.photo?' [photo]':'')])];
+  else rows=[['Type','Unit','Name','Company','Trades','Buildings','Phone','Email'],...S.units.map(u=>['Resident',u.id,u.resident,'','','Building '+u.bldg,u.phone,u.email]),...S.workers.map(w=>['Worker','',w.name,w.company,w.trades.join('; '),w.areas.join('; '),w.phone,w.email])];
   const csv=rows.map(r=>r.map(v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n');
-  const fn=`rentlink-${k}-${S.meta.today}.csv`;
+  const fn=`rentlink-${k==='tenant'?'tenant-'+ui.tenant:k}-${S.meta.today}.csv`;
   if(STANDALONE){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=fn;document.body.appendChild(a);a.click();a.remove();toast('Downloaded '+fn);return}catch(e){}}
   if(downloads){try{await downloads.save({filename:fn,data:csv});toast('Saved '+fn);return}catch(e){}}
   open(`<h3 style="margin-bottom:8px">${esc(fn)}</h3><p class="note">Copy this and paste it into Excel or Google Sheets.</p><textarea id="csvOut" style="min-height:220px;font-size:13px" readonly>${esc(csv)}</textarea><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-close>Close</button><button class="btn sl" data-act="copyCsv">Copy</button></div>`)};
@@ -460,26 +548,33 @@ A.copyCsv=async()=>{try{await navigator.clipboard.writeText($('#csvOut').value);
 
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){ui.tab[ui.role]=g.dataset.go;saveUI();render();scrollTo(0,0);return}
+  const tn=e.target.closest('[data-tenant]');if(tn){ui.tenant=tn.dataset.tenant;render();return}
   const t=e.target.closest('[data-thread]');if(t){ui.thread=t.dataset.thread;render();const c=$('#chatBox');if(c)c.scrollTop=c.scrollHeight;return}
   const a=e.target.closest('[data-act]');if(a&&A[a.dataset.act]){e.preventDefault();A[a.dataset.act](a.dataset.id||a.dataset.k)}
 });
 document.addEventListener('change',e=>{
-  if(e.target.matches('[data-prio]')){const r=S.requests.find(x=>x.id===e.target.dataset.prio);r.priority=e.target.value;log(S,`Priority of ${r.unit} "${r.title}" set to ${r.priority}.`);commit()}
+  if(e.target.id==='wlSel'){ui.wl=e.target.value;render();return}
+  if(e.target.matches('[data-prio]')){const r=S.requests.find(x=>x.id===e.target.dataset.prio);r.priority=e.target.value;hist(S,r,'manager','Priority set to '+r.priority);log(S,`Priority of ${r.unit} "${r.title}" set to ${r.priority}.`);commit()}
   if(e.target.id==='rc'||e.target.id==='rp')updSug();
 });
-document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;const pos=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(pos,pos)}});
+document.addEventListener('input',e=>{const id=e.target.id;if(id==='q'||id==='cq'){ui[id]=e.target.value;const pos=e.target.selectionStart;render();const q=document.getElementById(id);q.focus();q.setSelectionRange(pos,pos)}});
 function updSug(){const box=$('#sugBox');if(!box)return;const s=suggest(S,ui.unit,$('#rc').value);box.innerHTML=s?`Rent Link will route this to <b>${esc(wName(S,s.id))}</b><div class="note">${esc(s.why)}</div>`:'No worker on file for this category yet; management will assign one.';$('#emerg').hidden=$('#rp').value!=='Emergency'}
 new MutationObserver(()=>updSug()).observe($('#view'),{childList:true});
-document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,id=f.dataset.id;
+document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,id=f.dataset.id;
+  const photoOf=async inp=>{const file=inp&&inp.files[0];if(!file)return '';try{return await savePhoto(await readImg(file))}catch(err){toast('Could not read that photo. Try a JPEG or PNG.');throw err}};
+  const btn=f.querySelector('[type=submit]');
   if(f.id==='payForm'){const amt=+$('#pa').value,m=$('#pm').value;if(!(amt>0))return;const p=pay(S,ui.unit,amt,m,m.startsWith('Debit'));
     const t=thread(S,ui.unit,'Rent reminders');t.msgs.push({from:'system',text:`Thank you. We received your payment of ${money(amt)} (receipt ${p.receipt}).`,d:S.meta.today,t:nowT()});persist();render();open(receiptHTML(p));toast('Payment recorded')}
   else if(f.id==='offForm'){const p=pay(S,$('#ou').value,+$('#oa').value,$('#om').value,true);dlg.close();commit('Recorded '+p.receipt)}
-  else if(f.id==='reqForm'){const ph=$('#rph').files[0];const r=newRequest(S,{unit:ui.unit,cat:$('#rc').value,title:$('#rt').value.trim(),desc:$('#rd').value.trim(),priority:$('#rp').value,photo:ph?ph.name:''});commit('Request sent'+(r.suggested?' · suggested '+wName(S,r.suggested):''))}
+  else if(f.id==='reqForm'){if(btn)btn.disabled=true;let pid='';try{pid=await photoOf($('#rph'))}catch(err){if(btn)btn.disabled=false;return}const r=newRequest(S,{unit:ui.unit,room:$('#rr').value,cat:$('#rc').value,title:$('#rt').value.trim(),desc:$('#rd').value.trim(),priority:$('#rp').value,photo:pid});commit('Request sent'+(r.suggested?' · suggested '+wName(S,r.suggested):''))}
   else if(f.id==='replyForm'){const t=S.threads.find(x=>x.id===ui.thread),txt=$('#reply').value.trim();if(!txt)return;const me=ui.role==='manager'?'manager':'resident';t.msgs.push({from:me,text:txt,d:S.meta.today,t:nowT()});if(me==='manager'){t.unreadRes=true}else{t.unreadMgr=true;t.status='Open'}persist();render();const c=$('#chatBox');if(c)c.scrollTop=c.scrollHeight;$('#reply').focus()}
   else if(f.id==='ntForm'){const t={id:uid('t'),unit:ui.unit,subject:$('#ns').value.trim(),status:'Open',unreadMgr:true,unreadRes:false,msgs:[{from:'resident',text:$('#nm').value.trim(),d:S.meta.today,t:nowT()}]};S.threads.unshift(t);ui.thread=t.id;dlg.close();commit('Sent to the management inbox')}
-  else if(f.id==='doneForm'){const r=S.requests.find(x=>x.id===id);r.status='Completed';r.cost=+$('#dc').value||0;r.notes.push({d:S.meta.today,by:wName(S,r.assigned),text:$('#dn').value.trim()});log(S,`${wName(S,r.assigned)} completed ${r.unit} "${r.title}" (cost ${money(r.cost)}).`);
+  else if(f.id==='doneForm'){if(btn)btn.disabled=true;let pid='';try{pid=await photoOf($('#dph'))}catch(err){if(btn)btn.disabled=false;return}const r=S.requests.find(x=>x.id===id);r.status='Completed';r.cost=+$('#dc').value||0;hist(S,r,'worker','Completed: '+$('#dn').value.trim()+' · cost '+money(r.cost),pid);log(S,`${wName(S,r.assigned)} completed ${r.unit} "${r.title}" (cost ${money(r.cost)}).`);
     const t={id:uid('t'),unit:r.unit,subject:'Repair completed: '+r.title,status:'Closed',unreadMgr:false,unreadRes:true,msgs:[{from:'manager',text:`Your request "${r.title}" was completed by ${wName(S,r.assigned)}. Reply here if anything is still wrong.`,d:S.meta.today,t:nowT()}]};S.threads.unshift(t);dlg.close();commit('Job completed, resident notified')}
-  else if(f.id==='noteForm'){const r=S.requests.find(x=>x.id===id);r.notes.push({d:S.meta.today,by:wName(S,r.assigned),text:$('#wn').value.trim()});dlg.close();commit('Note saved')}
+  else if(f.id==='cmtForm'){const r=S.requests.find(x=>x.id===id),txt=$('#cm').value.trim();if(!txt&&!$('#cph').files[0]){toast('Write a comment or choose a photo');return}
+    if(btn)btn.disabled=true;let pid='';try{pid=await photoOf($('#cph'))}catch(err){if(btn)btn.disabled=false;return}
+    const role=ui.role==='worker'?'worker':ui.role==='manager'?'manager':'resident';hist(S,r,role,txt||'Added a photo',pid);
+    log(S,`${role==='worker'?wName(S,r.assigned):role==='manager'?'Management':'Resident of '+r.unit} added ${pid&&txt?'a comment and photo':pid?'a photo':'a comment'} to ${r.unit} "${r.title}".`);dlg.close();commit('Added to the request log')}
   else if(f.id==='wForm'){const tr=[...f.querySelectorAll('[name=tr]:checked')].map(x=>x.value),ar=[...f.querySelectorAll('[name=ar]:checked')].map(x=>x.value);
     const o={name:$('#wnm').value.trim(),company:$('#wco').value.trim()||'In-house',trades:tr.length?tr:['General repair'],areas:ar.length?ar:['A','B'],phone:$('#wph').value.trim(),email:$('#wem').value.trim(),onCall:$('#woc').checked};
     if(id)Object.assign(S.workers.find(w=>w.id===id),o);else S.workers.push({id:uid('w'),...o});dlg.close();commit('Worker saved')}
